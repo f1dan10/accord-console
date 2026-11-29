@@ -146,7 +146,7 @@ export default function ScenarioChat({ ui, onBuilt, onCancel }) {
             <span style={lab}>WHAT GAME DO YOU WANT TO BUILD?</span>
             <textarea value={idea} onChange={(e) => setIdea(e.target.value)} onKeyDown={(e) => onEnter(e, start)}
               maxLength={MAX_IDEA_CHARS} rows={3} style={field} className="px-3 py-2 rounded mt-1"
-              placeholder="I want to build a game about peace talks between Armenia and Azerbaijan" />
+              placeholder="I want to build a game about two countries negotiating over a shared river" />
           </label>
         </>
       ) : (
