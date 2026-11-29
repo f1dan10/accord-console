@@ -3495,6 +3495,41 @@ function takeInvite() {
   try { return decodeURIComponent(m[1]); } catch { return null; }
 }
 
+/* Help on the sign-in page. At the Nov 17 play test professors got stuck
+   signing in (wrong email, the code in spam, an invite link not opened), so
+   the steps for each kind of user are one tap away from the form. */
+function SignInHelp({ invited }) {
+  const step = (n, text) => (
+    <li className="mb-1"><b style={{ color: GOLD, fontFamily: MONO_FONT }}>{n}.</b> {text}</li>
+  );
+  return (
+    <details className="mt-6 text-sm text-left rounded p-3" open={invited}
+      style={{ color: PAPER, border: "1px solid #34393a", background: CHARCOAL }}>
+      <summary className="cursor-pointer font-bold" style={{ color: GOLD, fontFamily: BODY_HI }}>How to sign in</summary>
+      <div className="mt-3">
+        <div className="text-xs pz-label mb-1" style={{ color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.08em" }}>PROFESSORS</div>
+        <ol className="mb-3 list-none p-0">
+          {step(1, <>Open the <b>invite link</b> another professor sent you. It fills in your email, so use that exact address.</>)}
+          {step(2, <>Choose <b>Create account</b>: your full name and a password of 8+ characters with a number.</>)}
+          {step(3, <>We email you a <b>6-digit code</b>. Enter it to confirm. No email after a minute? Check spam, or choose <b>Send a new code</b>.</>)}
+          {step(4, <>You land on your dashboard. Choose <b>New game</b>, pick a scenario, and give students the <b>join word</b> it shows.</>)}
+        </ol>
+        <div className="text-xs pz-label mb-1" style={{ color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.08em" }}>STUDENTS</div>
+        <ol className="mb-3 list-none p-0">
+          {step(1, <>Choose <b>Create an account</b> and confirm your email with the 6-digit code.</>)}
+          {step(2, <>Enter the <b>join word</b> your professor gives you, then wait in the lobby to be given a delegation.</>)}
+        </ol>
+        <div className="text-xs pz-label mb-1" style={{ color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.08em" }}>IF SOMETHING'S WRONG</div>
+        <ul className="list-none p-0 text-xs" style={{ opacity: 0.9 }}>
+          <li className="mb-1">◆ <b>Signed in but no professor tools?</b> You were probably invited under a different email, or you made your account before the invite. Sign out and back in; if that doesn't fix it, ask the professor who invited you to check the address.</li>
+          <li className="mb-1">◆ <b>“Incorrect username or password”:</b> check the email for typos, or use <b>Forgot your password?</b></li>
+          <li className="mb-1">◆ <b>Already have an account?</b> Sign in instead of creating a new one. Each email can only have one account.</li>
+        </ul>
+      </div>
+    </details>
+  );
+}
+
 function Login({ onSignedIn }) {
   const [invite] = useState(takeInvite);
   const [mode, setMode] = useState(invite ? "signup" : "signin");
@@ -3584,6 +3619,7 @@ function Login({ onSignedIn }) {
           </>}
           {(mode === "forgot" || mode === "reset") && <button type="button" style={AUTH_LINK} onClick={() => go("signin")}>Back to sign in</button>}
         </div>
+        <SignInHelp invited={!!invite} />
       </form>
     </div>
   );
