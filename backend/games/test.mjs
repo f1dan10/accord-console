@@ -230,7 +230,7 @@ test("scenario library: professors share it, only the uploader replaces or delet
   const up = await t.profX("POST /scenarios", { body: { body: cartridge() } });
   assert.equal(up.status, 201);
   const id = up.body.scenario.scenarioId;
-  assert.deepEqual(up.body.scenario.summary, { delegations: [{ id: "USA", name: "USA", flag: "🏳️" }, { id: "Iran", name: "Iran", flag: "🏳️" }], issues: 1, injects: 1 });
+  assert.deepEqual(up.body.scenario.summary, { mode: "accord", delegations: [{ id: "USA", name: "USA", flag: "🏳️" }, { id: "Iran", name: "Iran", flag: "🏳️" }], issues: 1, injects: 1 });
 
   // Any professor lists and reads it; listings have no bodies.
   const list = (await t.profY("GET /scenarios")).body.scenarios;
@@ -284,4 +284,33 @@ test("a game keeps its own copy of the scenario it was created from", async () =
   const tmpl = (await t.profX("POST /games", { body: { title: "Template" } })).body.game;
   assert.equal(tmpl.scenarioId, null);
   assert.equal((await t.profX("GET /games/{gameId}", { gameId: tmpl.gameId })).body.scenario, null);
+});
+
+test("scenario library checks the game type", async () => {
+  const t = setup();
+  const post = (mode) => t.profX("POST /scenarios", { body: { body: { ...cartridge(), mode } } });
+
+  // Missing or blank: an older cartridge, stored as an accord.
+  for (const mode of [undefined, null, ""]) {
+    const r = await post(mode);
+    assert.equal(r.status, 201, String(mode));
+    assert.equal(r.body.scenario.summary.mode, "accord");
+  }
+  // The three types, tidied the way the editor tidies them.
+  for (const [given, stored] of [["accord", "accord"], ["standoff", "standoff"], [" Estimate ", "estimate"]]) {
+    const r = await post(given);
+    assert.equal(r.status, 201, given);
+    assert.equal(r.body.scenario.summary.mode, stored);
+    const full = await t.profY("GET /scenarios/{scenarioId}", { scenarioId: r.body.scenario.scenarioId });
+    assert.equal(full.body.body.mode, stored);
+  }
+  // Anything else is refused, on upload and on replace.
+  for (const bad of ["chess", "accords", 3, true, ["accord"], { id: "accord" }]) {
+    const r = await post(bad);
+    assert.equal(r.status, 400, JSON.stringify(bad));
+    assert.match(r.body.error, /isn't a game type/);
+  }
+  const id = (await post("accord")).body.scenario.scenarioId;
+  const re = await t.profX("PUT /scenarios/{scenarioId}", { scenarioId: id, body: { body: { ...cartridge(), mode: "chess" } } });
+  assert.equal(re.status, 400);
 });
