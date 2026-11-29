@@ -18,7 +18,7 @@ const choice = object({
 export const QUESTION_SCHEMA = object({
   done: { type: "boolean", description: "True when enough is settled to write the scenario." },
   topic: { type: "string", enum: TOPIC_IDS },
-  covered: list({ type: "string", enum: TOPIC_IDS }, "Topics already settled by the idea, notes or answers."),
+  covered: list({ type: "string", enum: TOPIC_IDS }, "Topics already settled by the idea or answers."),
   question: text("The next question, or when done, one sentence saying the draft is ready to write."),
   why: text("One sentence on how this choice shapes the game."),
   recommended: choice,

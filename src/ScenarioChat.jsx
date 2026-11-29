@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { cartridgeFromSpec, checkCartridge, specProblems } from "./cartridge.js";
 import {
-  TOPICS, MAX_IDEA_CHARS, MAX_NOTES_CHARS, MAX_ANSWER_CHARS, MAX_QUESTIONS,
+  TOPICS, MAX_IDEA_CHARS, MAX_ANSWER_CHARS, MAX_QUESTIONS,
   emptyChat, answerQuestion, rewind, canDraft, choiceText, wireBrief, runJob,
   loadChat, saveChat, clearChat,
 } from "./builder.js";
@@ -129,18 +129,6 @@ export default function ScenarioChat({ ui, onBuilt, onCancel }) {
   const theirs = { border: `1px solid ${LINE}`, borderRadius: 8, maxWidth: "85%", width: "fit-content" };
   const canWrite = started && canDraft(chat);
 
-  const notes = (
-    <details className="mt-3">
-      <summary className="cursor-pointer text-xs" style={{ opacity: 0.75 }}>
-        Add your own notes or sources{brief.notes ? ` (${brief.notes.length.toLocaleString()} characters)` : " (optional)"}
-      </summary>
-      <textarea value={brief.notes} maxLength={MAX_NOTES_CHARS} rows={5} aria-label="Notes or sources"
-        onChange={(e) => setChat((c) => ({ ...c, brief: { ...c.brief, notes: e.target.value } }))}
-        style={field} className="px-3 py-2 rounded mt-2"
-        placeholder="Paste background, recent events or a reading. The AI relies on these over its own memory." />
-    </details>
-  );
-
   return (
     <div>
       <div className="flex items-baseline justify-between flex-wrap gap-2 mb-1">
@@ -160,7 +148,6 @@ export default function ScenarioChat({ ui, onBuilt, onCancel }) {
               maxLength={MAX_IDEA_CHARS} rows={3} style={field} className="px-3 py-2 rounded mt-1"
               placeholder="I want to build a game about peace talks between Armenia and Azerbaijan" />
           </label>
-          {notes}
         </>
       ) : (
         <>
@@ -207,7 +194,6 @@ export default function ScenarioChat({ ui, onBuilt, onCancel }) {
           {!question && !busy && !error && brief.answers.length >= MAX_QUESTIONS && (
             <div className="mt-3" role="status">That's every question. The scenario is ready to write.</div>
           )}
-          {notes}
         </>
       )}
 

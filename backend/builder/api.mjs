@@ -5,8 +5,7 @@ import { TOPIC_IDS } from "./schema.mjs";
 import { MAX_QUESTIONS } from "./prompt.mjs";
 
 export const LIMITS = {
-  idea: 2000,            // src/builder.js enforces the first three too
-  notes: 20_000,
+  idea: 2000,            // src/builder.js enforces this and answer too
   answer: 2000,
   question: 1000,
   spec: 100_000,
@@ -33,9 +32,8 @@ function professor(event) {
   return c.sub;
 }
 
-const textField = (value, name, max, required) => {
-  if (value === undefined && !required) return "";
-  if (typeof value !== "string" || (required && !value.trim())) fail(400, `${name} is required.`);
+const textField = (value, name, max) => {
+  if (typeof value !== "string" || !value.trim()) fail(400, `${name} is required.`);
   if (value.length > max) fail(400, `${name} is longer than ${max} characters.`);
   return value.trim();
 };
@@ -52,14 +50,13 @@ function readInput(event) {
   const answers = b.answers ?? [];
   if (!Array.isArray(answers) || answers.length > MAX_QUESTIONS) fail(400, `At most ${MAX_QUESTIONS} answers.`);
   const brief = {
-    idea: textField(b.idea, "The idea", LIMITS.idea, true),
-    notes: textField(b.notes, "The notes", LIMITS.notes, false),
+    idea: textField(b.idea, "The idea", LIMITS.idea),
     answers: answers.map((a) => {
       if (!isObj(a) || !TOPIC_IDS.includes(a.topic)) fail(400, "An answer has an unknown topic.");
       return {
         topic: a.topic,
-        question: textField(a.question, "A question", LIMITS.question, true),
-        answer: textField(a.answer, "An answer", LIMITS.answer, true),
+        question: textField(a.question, "A question", LIMITS.question),
+        answer: textField(a.answer, "An answer", LIMITS.answer),
       };
     }),
   };

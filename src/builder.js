@@ -1,10 +1,9 @@
 /* The AI scenario builder's client side. The server keeps no conversation:
-   the "brief" held here (the opening idea, pasted notes and each answered
-   question) is sent with every request, so going back to an earlier answer is
-   just dropping the ones after it. */
+   the "brief" held here (the opening idea and each answered question) is sent
+   with every request, so going back to an earlier answer is just dropping the
+   ones after it. */
 
 export const MAX_IDEA_CHARS = 2000;      // backend/builder/api.mjs enforces the same caps
-export const MAX_NOTES_CHARS = 20_000;
 export const MAX_ANSWER_CHARS = 2000;
 export const MAX_QUESTIONS = 15;
 
@@ -19,7 +18,7 @@ export const TOPICS = {
   events: "Breaking news",
 };
 
-export const emptyChat = () => ({ brief: { idea: "", notes: "", answers: [] }, question: null });
+export const emptyChat = () => ({ brief: { idea: "", answers: [] }, question: null });
 
 export const choiceText = (c) => (c?.detail ? `${c.label}: ${c.detail}` : c?.label || "");
 
@@ -52,7 +51,6 @@ export function canDraft(chat) {
 /* The brief as the API takes it, without the stored copies of each question. */
 export const wireBrief = (brief) => ({
   idea: brief.idea,
-  notes: brief.notes,
   answers: brief.answers.map(({ topic, question, answer }) => ({ topic, question, answer })),
 });
 
