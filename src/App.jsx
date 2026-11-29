@@ -8,7 +8,8 @@ import { setActiveGame, getActiveGame } from "./storage.js";
 import { normalizeCartridge, designRules, readCartridgeFile, summarize, blankCartridge, rankPoints, scheduleKind } from "./cartridge.js";
 import { channelsFor, appendMsg, newMsg, unreadCount, latestOther, tableKey, dmKey, CHAT_MAX_LEN } from "./chat.js";
 import ScenarioEditor from "./ScenarioEditor.jsx";
-import ScenarioWizard from "./ScenarioWizard.jsx";
+import ScenarioChat from "./ScenarioChat.jsx";
+import { clearChat } from "./builder.js";
 
 /* ============================================================
    PYRSIS ACCORD CONSOLE — engine v1.5 (scenario-agnostic) · the build that ran at Brown, 28 Sep 2026 · cartridge slot holds a runnable template
@@ -4254,8 +4255,8 @@ const EDITOR_UI = { GOLD, PAPER, CARD, BTN_PRIMARY, BTN_SECONDARY, INPUT: AUTH_I
 
 function ScenarioLibrary({ me }) {
   const [list, setList] = useState(null);
-  const [editing, setEditing] = useState(null); // { initial, replacing }
-  const [wizard, setWizard] = useState(false);  // guided setup, hands off to the editor
+  const [editing, setEditing] = useState(null); // { initial, replacing, fromChat? }
+  const [chatting, setChatting] = useState(false); // AI builder, hands off to the editor
   const [pending, setPending] = useState(null); // { cartridge, findings, fileName, replacing? }
   const [busy, setBusy] = useState("");
   const [err, setErr] = useState("");
@@ -4311,6 +4312,7 @@ function ScenarioLibrary({ me }) {
     setBusy("");
   };
   const saved = (sc, replaced) => {
+    if (editing?.fromChat) clearChat(); // finished: the next chat starts fresh
     setEditing(null);
     setDone(`“${sc.title}” is ${replaced ? "updated" : "in the library"}. Choose it under New game.${replaced ? " Games already created keep the version they started with." : ""}`);
     load();
@@ -4326,32 +4328,32 @@ function ScenarioLibrary({ me }) {
 
   return (
     <details className="mt-10 pt-4 text-sm" style={{ borderTop: "1px solid #34393a" }}>
-      <summary className="cursor-pointer" style={{ opacity: 0.8 }}>Scenarios (upload a cartridge)</summary>
+      <summary className="cursor-pointer" style={{ opacity: 0.8 }}>Scenarios (build with AI or upload)</summary>
       <div className="mt-3 rounded p-4" style={CARD}>
         {editing ? (
           <ScenarioEditor key={editing.replacing?.scenarioId || "new"} initial={editing.initial} replacing={editing.replacing} ui={EDITOR_UI}
             onSaved={saved} onCancel={() => setEditing(null)} />
-        ) : wizard ? (
-          /* Guided setup builds the cartridge, then hands it to the editor —
-             it never saves on its own, so the rankings get a pass first. */
-          <ScenarioWizard ui={EDITOR_UI} onCancel={() => setWizard(false)}
-            onBuilt={(cartridge) => { setWizard(false); setDone(""); setPending(null); setEditing({ initial: cartridge, replacing: null }); }} />
+        ) : chatting ? (
+          /* The AI builder drafts the cartridge, then hands it to the editor —
+             it never saves on its own, so a professor reviews it first. */
+          <ScenarioChat ui={EDITOR_UI} onCancel={() => setChatting(false)}
+            onBuilt={(cartridge) => { setChatting(false); setDone(""); setPending(null); setEditing({ initial: cartridge, replacing: null, fromChat: true }); }} />
         ) : <>
         <div className="flex items-center gap-3 flex-wrap mb-3">
-          <button onClick={() => { setDone(""); setPending(null); setWizard(true); }}
-            className="px-3 py-2 rounded text-sm font-bold" style={BTN_PRIMARY}>Guided setup</button>
+          <button onClick={() => { setDone(""); setPending(null); setChatting(true); }}
+            className="px-3 py-2 rounded text-sm font-bold" style={BTN_PRIMARY}>Build with AI</button>
           <button onClick={() => { setDone(""); setPending(null); setEditing({ initial: blankCartridge(SCENARIO), replacing: null }); }}
             className="px-3 py-2 rounded text-sm" style={BTN_SECONDARY}>New scenario</button>
           {fileInput((f) => pick(f), "Upload cartridge", false)}
           <button onClick={() => downloadJson("template.json", normalizeCartridge(SCENARIO))} className="px-3 py-2 rounded text-sm" style={BTN_SECONDARY}>Download template</button>
-          <span className="text-xs" style={{ opacity: 0.7 }}>Answer a few questions and we'll build the cartridge, start from a blank one in the editor, or upload a .js cartridge (like islamabad_scenario.js) or .json. Every professor can use what you save.</span>
+          <span className="text-xs" style={{ opacity: 0.7 }}>Describe your game and answer a few questions to have AI draft it, start from a blank one in the editor, or upload a .js cartridge (like islamabad_scenario.js) or .json. Every professor can use what you save.</span>
         </div>
         {pending && <CartridgePreview pending={pending} busy={busy === "save"} onSave={save} onCancel={() => setPending(null)}
           onEdit={() => { setEditing({ initial: pending.cartridge, replacing: pending.replacing }); setPending(null); }} />}
         {done && <div className="mb-3 p-3 rounded" role="status" style={{ border: `1px solid ${GOLD}` }}>{done}</div>}
         {err && <div className="mb-3 text-sm" role="alert" style={{ color: "#ff8a70" }}>{err}</div>}
         {list === null && !err && <div style={{ opacity: 0.7 }}>Loading…</div>}
-        {list && list.length === 0 && <div style={{ opacity: 0.75 }}>No scenarios yet. Upload a cartridge to start games from it.</div>}
+        {list && list.length === 0 && <div style={{ opacity: 0.75 }}>No scenarios yet. Build or upload one to start games from it.</div>}
         <div className="flex flex-col gap-3">
           {(list || []).map((x) => {
             const mine = x.ownerId === me.userId;
