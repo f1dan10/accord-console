@@ -112,6 +112,7 @@ are real games in the shared tables.
 ```bash
 npm test                                 # engine, cartridge and chat tests
 cd backend/games && npm run check        # games API tests (in-memory store, no AWS)
+cd backend/builder && npm install && npm run check   # scenario builder tests (no AWS)
 ```
 
 - `src/engine.test.mjs`: scoring, red lines, and AI-seat decisions on a small
@@ -121,8 +122,12 @@ cd backend/games && npm run check        # games API tests (in-memory store, no 
   folder is gitignored because it holds delegations' private rankings; ask a
   team member for the file.
 - `src/chat.test.mjs`: chat helpers.
+- `src/builder.test.mjs`: the AI builder's chat state and turning a draft into
+  a cartridge.
 - `backend/games/test.mjs`: permissions, game lifecycle, join codes, the
   scenario library, and game-type checks.
+- `backend/builder/test.mjs`: the builder's permissions, limits and jobs, with
+  a stand-in for the model.
 - `backend/games/smoke.mjs`: a manual end-to-end run against the deployed API
   (usage in the comment at the top of the file).
 
@@ -134,7 +139,8 @@ src/
   engine.js           scoring and AI-seat decisions (pure, no React)
   cartridge.js        cartridge parser, normalizer, checks, game types, editing helpers
   ScenarioEditor.jsx  forms editor for cartridges
-  ScenarioWizard.jsx  guided "build a cartridge from questions" setup
+  ScenarioChat.jsx    AI chat that builds a cartridge from questions
+  builder.js          the chat's state and job polling
   chat.js             delegation and GM chat helpers
   auth.js             Cognito sign-in and sign-up
   api.js              calls to the backend with the signed-in user's token
@@ -143,6 +149,7 @@ backend/
   template.yaml       SAM stack: API, Cognito, DynamoDB tables, Lambdas, S3 + CloudFront
   games/              games, members, join codes, professors and scenario library API
   ai/                 Claude via Bedrock (statement scoring, AI communiqués); sign-in required
+  builder/            AI scenario builder: job API and the worker that calls Claude; professors only
   auth/preToken.mjs   stamps professor or student on the token
 scripts/deploy-web.sh frontend publish
 ```
@@ -150,9 +157,15 @@ scripts/deploy-web.sh frontend publish
 ## Cartridges and game types
 
 Professors manage cartridges under **Scenarios** on the dashboard: upload a
-`.js` or `.json` file, build one with the guided setup, or edit one in the
+`.js` or `.json` file, build one with **Build with AI**, or edit one in the
 forms editor. Every upload is checked (`checkCartridge` in `cartridge.js`):
 **hard** findings block saving; **advisory** ones are design notes.
+
+**Build with AI** asks one question at a time, offering a recommended answer,
+an alternative, or your own, then drafts the scenario (a few minutes; keep the
+page open). The draft opens in the editor and is saved only when you save it.
+The AI can't search the web, so check its facts and rankings before class. It
+builds `accord` games, and each professor has a daily limit.
 
 The library is shared by all professors; only the uploader can replace or
 delete a scenario. A game keeps **its own copy** of the scenario, so editing
@@ -187,8 +200,12 @@ sam deploy            # first time on a machine: sam deploy --guided
 
 Parameters: `ProfessorEmails` (comma-separated permanent professors),
 `AllowedOrigin` (the `SiteUrl` output), `DevOrigin` (default
-`http://localhost:5173`), and `ModelId` (Bedrock model). `samconfig.toml` is
-gitignored, so each machine keeps its own.
+`http://localhost:5173`), `ModelId` (Bedrock model for scoring and AI seats),
+`ScenarioModelId` and `ScenarioFallbackModelId` (Bedrock inference profiles for
+Build with AI; the fallback retries a request the first model declines).
+`samconfig.toml` is gitignored, so each machine keeps its own.
+
+Build with AI needs both the backend and the frontend deployed.
 
 **Frontend:**
 
@@ -205,6 +222,8 @@ Merging to `main` does **not** deploy anything; run the commands above.
 | "Sign-in isn't configured for this build (VITE_COGNITO_* missing)" | No `.env.local`. Copy `.env.example` and restart `npm run dev`. |
 | Console warns `VITE_API_URL is not set` | Same: `.env.local` is missing or empty. |
 | Signed in but no professor tools | Invited under a different email, or the account predates the invite. Sign out and back in. |
+| Build with AI says the model isn't available | Open the model once in the Bedrock playground (`us-east-2`) with an admin account. |
+| Build with AI can't reach the server or says "Not found" | The backend you're pointed at predates the builder. Deploy it. |
 | AI seats do nothing | The facilitator console must be open and the clock running. |
 | Istanbul tests show as skipped | The private scenario file isn't in `scenarios/`. Expected. |
 | Git warns "LF will be replaced by CRLF" on Windows | Harmless line-ending notice. |
