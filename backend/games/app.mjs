@@ -29,6 +29,9 @@ const MAX_TITLE = 80;
 const MAX_SETUP_CHARS = 4000;
 export const MAX_SCENARIO_CHARS = 200_000; // serialized cartridge JSON (src/cartridge.js uses the same cap)
 const MAX_SCENARIO_TITLE = 200;
+/* The three game types. Keep in step with GAME_MODES in src/cartridge.js (the
+   backend is deployed on its own, so it can't import that file). */
+export const GAME_MODES = ["accord", "standoff", "estimate"];
 export const MAX_DOC_CHARS = 2_000_000; // raw JSON; the store also caps the gzipped size
 
 export class CodeTaken extends Error {}
@@ -89,7 +92,16 @@ function readScenarioBody(event) {
     fail(400, "Every delegation needs a unique id of letters, digits, - or _.");
   }
   if (!Array.isArray(body.issues) || !body.issues.length) fail(400, "The cartridge needs at least one issue.");
+  /* Game type, read the way normalizeCartridge reads it: missing means an older
+     cartridge, which is always an accord; anything else is trimmed and
+     lowercased, then must be one of the three. */
+  if (body.mode == null || body.mode === "") body.mode = "accord";
+  else if (typeof body.mode === "string") body.mode = body.mode.trim().toLowerCase();
+  if (!GAME_MODES.includes(body.mode)) {
+    fail(400, `mode ${JSON.stringify(body.mode)} isn't a game type. Use one of: ${GAME_MODES.join(", ")}.`);
+  }
   const summary = {
+    mode: body.mode,
     delegations: dels.map((d) => ({ id: d.id, name: String(d.name || d.id).slice(0, 80), flag: String(d.flag || "").slice(0, 16) })),
     issues: body.issues.length,
     injects: Array.isArray(body.injects) ? body.injects.length : 0,
