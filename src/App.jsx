@@ -5,7 +5,7 @@ import {
 } from "./auth.js";
 import { api, API_CONFIGURED } from "./api.js";
 import { setActiveGame, getActiveGame } from "./storage.js";
-import { normalizeCartridge, designRules, readCartridgeFile, summarize, blankCartridge, scheduleKind } from "./cartridge.js";
+import { normalizeCartridge, designRules, readCartridgeFile, summarize, blankCartridge, scheduleKind, GAME_MODES, modeOf } from "./cartridge.js";
 import {
   S, loadEngine, TEAMS, N_TEAMS, DELEG, MEDIATORS, MATRIX, ISSUES, PRIORITY_W, MAX_SCORE,
   RED_LINE_MODE, TERM_FIELDS, EMPTY_TERMS, DEAL_W_PCT, CRED_W_PCT, MAX_LIVE_DRAFTS, AI_CFG, AI_DEFAULTS,
@@ -1103,6 +1103,24 @@ function TermPills({ terms, dark }) {
     </div>
   );
 }
+/* Game types other than accord can be authored and played, but the engine has
+   no scoring rubric for them yet (GAME_MODES in cartridge.js). Wherever scores
+   or a scenario choice appear, say so plainly rather than show accord numbers
+   for a standoff or an estimate. Renders nothing for an accord. */
+function ScoringNotice({ s, dark, compact }) {
+  const mode = modeOf(s);
+  if (mode.implemented) return null;
+  const name = mode.name.toLowerCase();
+  const detail = `The engine has no ${name} scoring rubric yet, so it can run this game but its scores follow the accord rules and shouldn't be read as results.`;
+  if (compact) return <span className="block mt-1 text-xs" role="status" style={{ color: dark ? GOLD : "#a07800" }}>◆ {mode.name} game: not scored yet. {detail}</span>;
+  return (
+    <div className="mb-4 p-3 rounded text-sm" role="status"
+      style={{ border: `1px solid ${GOLD}`, background: dark ? "transparent" : LIGHTGOLD, color: dark ? PAPER : CHARCOAL }}>
+      <b>{mode.name} game: not scored yet.</b> {detail}
+    </div>
+  );
+}
+
 /* Sliding HUMAN ⇄ AI seat toggle. The knob slides left (Human) or
    right (AI); pressing anywhere on the control flips it. */
 function SeatToggle({ team, value, onToggle }) {
@@ -2145,6 +2163,7 @@ function Facilitator({ sh, game, onExit }) {
       <div className="lg:flex lg:items-start">
       <SideNav groups={navGroups} badges={{ "pz-messages": awaitingN, "pz-schedule": schedItems.length - schedFired.length > 0 && schedAuto === false ? "manual" : 0 }} />
       <div className="flex-1 p-6" style={{ minWidth: 0, maxWidth: "82rem" }}>
+      <ScoringNotice s={S} />
       {game && <div id="sec-players"><PlayersPanel game={game} aiCtl={{ ...aiCtl, ...seatLocal }} /></div>}
 
       {/* v1.5 — COMMAND PANEL: everything the GM touches during play, above the fold */}
@@ -2224,6 +2243,7 @@ function Facilitator({ sh, game, onExit }) {
         <button onClick={reveal} disabled={!!busy} className="px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
           {flags.revealed ? "Hide scores" : "Reveal scores (debrief)"}
         </button>
+        {!modeOf(S).implemented && <span className="self-center text-xs" style={{ color: "#a07800" }}>Scores are accord rules: not valid for a {modeOf(S).name.toLowerCase()}.</span>}
         <button onClick={collapse} disabled={!!busy || !!flags.adoptedId} className="px-3 py-2 rounded font-bold text-sm" style={{ background: RED, color: PAPER }}>
           Declare collapse
         </button>
@@ -3680,12 +3700,16 @@ function NewGameForm({ onCreated, onCancel }) {
         <select value={choice ? choice.id || "" : ""} disabled={!library || busy}
           onChange={(e) => choose(library.find((x) => x.scenarioId === e.target.value) || null)}
           className="w-full px-3 py-3 rounded" style={AUTH_INPUT}>
-          {(library || []).map((x) => <option key={x.scenarioId} value={x.scenarioId}>{x.title}</option>)}
+          {(library || []).map((x) => {
+            const m = x.summary?.mode && GAME_MODES[x.summary.mode];
+            return <option key={x.scenarioId} value={x.scenarioId}>{x.title}{m && !m.implemented ? ` (${m.name}, not scored yet)` : ""}</option>;
+          })}
           <option value="">{BUILTIN_CHOICE.title}</option>
         </select>
         {library && library.length === 0 && (
           <span className="block mt-1 text-xs" style={{ opacity: 0.7 }}>Upload a cartridge under <b>Scenarios</b> below to run your own case.</span>
         )}
+        {choice && <ScoringNotice s={S} dark compact />}
       </label>
       {!choice ? <div className="text-sm mb-4" style={{ opacity: 0.7 }}>Loading scenarios…</div> : <>
         <AuthField label="NAME (e.g. course and section)" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
@@ -3950,6 +3974,7 @@ function CartridgePreview({ pending, onSave, onEdit, onCancel, busy }) {
       {c.meta?.title && <div className="font-bold mb-1" style={{ fontFamily: BODY_HI }}>{c.meta.title}</div>}
       {!hard.length && <>
         <div className="mb-2 text-xs" style={{ opacity: 0.8 }}>{summarize(c).text} · {c.meta.deadlineMinutes} min clock</div>
+        <ScoringNotice s={c} dark compact />
         <div className="mb-2">{c.delegations.map((d) => <span key={d.id} className="inline-block mr-3">{d.flag} {d.name}{d.mediator ? " (mediator)" : ""}</span>)}</div>
         <details className="mb-2 text-xs">
           <summary className="cursor-pointer" style={{ opacity: 0.8 }}>Issues and injects</summary>
@@ -4095,6 +4120,7 @@ function ScenarioLibrary({ me }) {
                 <div className="flex-1" style={{ minWidth: 200 }}>
                   <div className="font-bold" style={{ fontFamily: BODY_HI }}>{x.title}</div>
                   <div className="text-xs" style={{ opacity: 0.7 }}>
+                    {x.summary?.mode && GAME_MODES[x.summary.mode] && <>{GAME_MODES[x.summary.mode].name}{GAME_MODES[x.summary.mode].implemented ? "" : " (not scored yet)"} · </>}
                     {(x.summary?.delegations || []).map((d) => d.flag).join(" ")} {x.summary?.delegations?.length} delegations · {x.summary?.issues} issues · {x.summary?.injects} injects
                     {" · "}{mine ? "uploaded by you" : `by ${x.ownerName}`} {shortDate(x.updatedAt)}
                   </div>
