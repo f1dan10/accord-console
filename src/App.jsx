@@ -1839,6 +1839,7 @@ function Facilitator({ sh, game, onExit }) {
   useEffect(() => { (async () => setExemplars(await sGet(K.exemplars, [])))(); }, []);
   const [gmThreads, setGmThreads] = useState({});
   const [gmReplies, setGmReplies] = useState({});
+  const [heldOrder, setHeldOrder] = useState(null);
   /* Chat monitor: #table plus every delegation pair, all read-only except the GM's own posts in #table. */
   const chatChans = [{ id: "table", label: "# table", key: tableKey(P) },
     ...TEAMS.flatMap((a, i) => TEAMS.slice(i + 1).map((b) => ({ id: `${a}|${b}`, label: `${FLAGS[a]} ${nameOf(a)} ↔ ${FLAGS[b]} ${nameOf(b)}`, key: dmKey(P, a, b) })))];
@@ -2255,6 +2256,9 @@ function Facilitator({ sh, game, onExit }) {
   ];
   const awaiting = TEAMS.filter((t) => { const th = gmThreads[t] || []; const lt = [...th].reverse().find((m) => m.from === "team"); return lt && !th.some((m) => m.from === "gm" && m.ts > lt.ts); });
   const awaitingN = awaiting.length;
+  /* Unanswered threads come first, but nothing moves while a reply is half typed. */
+  const drafting = Object.values(gmReplies).some((v) => v.trim());
+  const threadOrder = (drafting && heldOrder) || [...awaiting, ...TEAMS.filter((t) => !awaiting.includes(t))];
   const jumpTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
@@ -2358,13 +2362,14 @@ function Facilitator({ sh, game, onExit }) {
       <div className="grid gap-5 xl:grid-cols-2">
         <Panel id="pz-messages" title="Messages to you">
           <div className="text-xs mb-2" style={{ color: COLOR.muted }}>Private, per delegation. Those awaiting a reply come first.</div>
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {[...awaiting, ...TEAMS.filter((t) => !awaiting.includes(t))].map((t) => {
+          <div className="flex flex-col gap-2 max-h-80 overflow-y-auto pr-1">
+            {/* Ordered with CSS: moving a row in the page would take focus out of its reply box. */}
+            {TEAMS.map((t) => {
               const th = gmThreads[t] || [];
               const lastTeamMsg = [...th].reverse().find((m) => m.from === "team");
               const awaiting = lastTeamMsg && !th.some((m) => m.from === "gm" && m.ts > lastTeamMsg.ts);
               return (
-                <div key={t} className="p-2 rounded-lg" style={{ background: awaiting ? LIGHTGOLD : "white", border: `1px solid ${COLOR.line}` }}>
+                <div key={t} className="shrink-0 p-2 rounded-lg" style={{ order: threadOrder.indexOf(t), background: awaiting ? LIGHTGOLD : "white", border: `1px solid ${COLOR.line}` }}>
                   <div className="text-sm font-bold">{FLAGS[t]} {nameOf(t)} {awaiting && <span style={{ color: RED }}>● awaiting reply</span>}</div>
                   {th.slice(-3).map((m) => (
                     <div key={m.id} className="text-xs py-0.5">
@@ -2373,7 +2378,7 @@ function Facilitator({ sh, game, onExit }) {
                   ))}
                   {th.length === 0 && <div className="text-xs italic opacity-60">No messages.</div>}
                   <div className="flex gap-1 mt-1">
-                    <input value={gmReplies[t] || ""} onChange={(e) => setGmReplies((r) => ({ ...r, [t]: e.target.value.slice(0, 500) }))}
+                    <input value={gmReplies[t] || ""} onChange={(e) => { if (!drafting) setHeldOrder(threadOrder); setGmReplies((r) => ({ ...r, [t]: e.target.value.slice(0, 500) })); }}
                       placeholder="Reply…" className="flex-1 px-2 py-1 rounded-lg text-xs" style={DASH_INPUT} />
                     <button onClick={() => replyGm(t)} disabled={!!busy || !(gmReplies[t] || "").trim()}
                       className="px-2 py-1 rounded-lg text-xs font-bold" style={{ background: CHARCOAL, color: GOLD }}>Send</button>
