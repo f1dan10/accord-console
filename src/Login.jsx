@@ -83,6 +83,10 @@ export default function Login({ onSignedIn }) {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [joinWord, setJoinWord] = useState("");
+  /* No join word on a game link: the game opens instead of the student home, so
+     the word would sit unused and pull them into a game when they next go home. */
+  const [gameLink] = useState(() => new URLSearchParams(location.search).has("game"));
+  const askWord = !invite && !gameLink;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(authConfigured ? "" : "Sign-in isn't configured for this build (VITE_COGNITO_* missing).");
   const [info, setInfo] = useState(invite ? "You've been invited as a professor. Create your account with this email, or sign in if you already have one." : "");
@@ -106,7 +110,7 @@ export default function Login({ onSignedIn }) {
   const submit = (e) => {
     e.preventDefault();
     // Kept before signing in: the student home reads it as soon as it appears.
-    if (mode === "signin" || mode === "signup") keepJoinWord(joinWord);
+    if (mode === "signin" || mode === "signup") keepJoinWord(askWord ? joinWord : "");
     if (mode === "signin") run(async () => onSignedIn(await signIn(email, password)));
     if (mode === "signup" && passwordOk()) run(async () => {
       await signUp({ email, password, name });
@@ -160,7 +164,7 @@ export default function Login({ onSignedIn }) {
           {(mode === "confirm" || mode === "reset") && codeField}
           {mode === "signin" && passwordField(false)}
           {(mode === "signup" || mode === "reset") && passwordField(true)}
-          {(mode === "signin" || mode === "signup") && !invite && (
+          {(mode === "signin" || mode === "signup") && askWord && (
             <Field label="Join word" hint="optional, takes you straight into your game" required={false}
               autoCapitalize="none" autoCorrect="off" spellCheck={false} value={joinWord} onChange={(e) => setJoinWord(e.target.value)}
               style={{ fontFamily: MONO, fontWeight: 700, fontSize: 17, letterSpacing: "0.12em" }} />
