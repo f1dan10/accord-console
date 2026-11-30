@@ -6,6 +6,7 @@
 export const MAX_IDEA_CHARS = 2000;      // backend/builder/api.mjs enforces the same caps
 export const MAX_ANSWER_CHARS = 2000;
 export const MAX_QUESTIONS = 15;
+export const MAX_QUESTION_CHARS = 1000;  // the API's cap on a question sent back to it
 
 export const TOPICS = {
   framing: "Setting",
@@ -51,7 +52,8 @@ export function canDraft(chat) {
 /* The brief as the API takes it, without the stored copies of each question. */
 export const wireBrief = (brief) => ({
   idea: brief.idea,
-  answers: brief.answers.map(({ topic, question, answer }) => ({ topic, question, answer })),
+  // Nothing limits how long the model's question is, so it is trimmed to fit.
+  answers: brief.answers.map(({ topic, question, answer }) => ({ topic, question: question.slice(0, MAX_QUESTION_CHARS), answer })),
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -62,15 +64,17 @@ export async function runJob(request, payload, { signal, pollMs = 1500, timeoutM
   const { jobId } = await request("POST", "/builder/jobs", payload);
   const deadline = Date.now() + timeoutMs;
   let misses = 0;
+  const stopIfCancelled = () => { if (signal?.aborted) throw new DOMException("Cancelled", "AbortError"); };
   while (Date.now() < deadline) {
     await wait(pollMs);
-    if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+    stopIfCancelled();
     let job;
     try { job = await request("GET", `/builder/jobs/${encodeURIComponent(jobId)}`); misses = 0; }
     catch (e) {
       if (++misses >= 4 || e.status === 404) throw e;
       continue;
     }
+    stopIfCancelled(); // cancelled while this reply was on its way
     if (job.status === "done") return job.result;
     if (job.status === "failed") throw new Error(job.error || "The AI request failed. Try again.");
   }

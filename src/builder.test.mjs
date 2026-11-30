@@ -112,6 +112,21 @@ test("answers build the brief and rewinding drops later ones", () => {
   assert.equal(back.question.topic, "delegations");
 });
 
+test("an overlong question is trimmed before it is sent back", () => {
+  const chat = answerQuestion({ ...emptyChat(), question: asking("issues", { question: "q".repeat(1500) }) }, "Water");
+  assert.equal(wireBrief(chat.brief).answers[0].question.length, 1000);
+});
+
+test("a reply that arrives after cancelling is dropped", async () => {
+  const ctl = new AbortController();
+  const request = async (method) => {
+    if (method === "POST") return { jobId: "j3" };
+    ctl.abort();
+    return { status: "done", result: 7 };
+  };
+  await assert.rejects(runJob(request, {}, { signal: ctl.signal, wait: async () => {} }), { name: "AbortError" });
+});
+
 test("a blank answer changes nothing; covered topics allow an early draft", () => {
   const chat = { ...emptyChat(), question: asking("timing", { covered: ["delegations", "issues"] }) };
   assert.equal(answerQuestion(chat, "   "), chat);
