@@ -424,7 +424,7 @@ function Rankings({ s, edit, apply, ui }) {
                   {iss.type === "ranked"
                     ? iss.options.map((_, r) => (
                         <td key={r}>
-                          <select value={ranks ? ranks.indexOf(r + 1) : ""} style={sel} aria-label={`${del.id} ${ORDINAL(r + 1)} choice`}
+                          <select value={ranks ? ranks.indexOf(r + 1) : ""} style={sel} aria-label={`${del.name || del.id} ${ORDINAL(r + 1)} choice`}
                             onChange={(e) => apply(setRank, del.id, iss.id, r + 1, Number(e.target.value))}>
                             {!ranks && <option value="">—</option>}
                             {iss.options.map((o, k) => <option key={k} value={k}>{o}</option>)}
@@ -433,7 +433,7 @@ function Rankings({ s, edit, apply, ui }) {
                       ))
                     : (
                         <td>
-                          <select value={Number.isInteger(v) ? v : ""} style={sel} aria-label={`${del.id} required option`}
+                          <select value={Number.isInteger(v) ? v : ""} style={sel} aria-label={`${del.name || del.id} required option`}
                             onChange={(e) => edit((d) => { (d.matrix[del.id] ||= {})[iss.id] = Number(e.target.value); })}>
                             {!Number.isInteger(v) && <option value="">—</option>}
                             {iss.options.map((o, k) => <option key={k} value={k}>{o}</option>)}

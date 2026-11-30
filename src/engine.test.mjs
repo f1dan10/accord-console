@@ -170,7 +170,7 @@ test("AI endorses a rival draft it values and objects on the record to one it do
   assert.ok(!types(bad).includes("endorse"));
   const floor = bad.find((a) => a.type === "floor");
   assert.equal(floor.draftId, "B-1");
-  assert.match(floor.text, /^Alpha signals it cannot accept the current B text on territory/);
+  assert.match(floor.text, /^Alpha signals it cannot accept the current Bravo text on territory/);
 });
 
 test("AI objects only once per draft version", () => {

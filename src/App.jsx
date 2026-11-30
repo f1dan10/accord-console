@@ -7,7 +7,7 @@ import {
   S, loadEngine, TEAMS, N_TEAMS, DELEG, MEDIATORS, MATRIX, ISSUES, PRIORITY_W, MAX_SCORE,
   RED_LINE_MODE, TERM_FIELDS, EMPTY_TERMS, DEAL_W_PCT, CRED_W_PCT, MAX_LIVE_DRAFTS, AI_CFG, AI_DEFAULTS,
   issueWeight, issueWeightFor, maxScoreFor, noDealPct, crossedRedLines, complete, shortLabel,
-  scoreTerms, dealPct, blendedPct,
+  scoreTerms, dealPct, blendedPct, nameOf,
   remainingOf, endorserList, pendingList, leadingProposal,
   AI_CAPS_ALL, aiCapsFor, idealTerms, aiValue, aiReserve, concessionCost, composeAiDraft, worstIssueFor, aiDecide,
 } from "./engine.js";
@@ -333,7 +333,7 @@ async function scoreCommunique({ team, posture, subjectLabel, text, moodKey, exe
 
 ${RUBRIC_TEXT}
 
-Context: Issuing party: ${team}. Declared posture: ${posture}. Subject: ${subjectLabel}. Current global public mood: ${moodKey}.
+Context: Issuing party: ${nameOf(team)}. Declared posture: ${posture}. Subject: ${subjectLabel}. Current global public mood: ${moodKey}.
 
 Communiqué text:
 """${text}"""${exBlock}
@@ -835,8 +835,8 @@ async function composeAiCommunique(team, { subject, posture, leadTeam, moodDispa
   const fallback = subject.type === "general"
     ? `${MINISTRY[team].speaker} reaffirms its commitment to a responsible outcome at this conference. Our delegation will judge every text by its substance, and we urge all parties to do the same.`
     : subject.stance === "for"
-      ? `${MINISTRY[team].speaker} welcomes the ${leadTeam} text as a serious basis for agreement, and calls on all delegations to move from posturing to signature.`
-      : `${MINISTRY[team].speaker} cannot accept the ${leadTeam} text as drafted${worstIss ? `, above all on ${worstIss.label.toLowerCase().replace(/\?$/, "")}` : ""}. A durable agreement will not be built on terms our public cannot defend.`;
+      ? `${MINISTRY[team].speaker} welcomes the ${nameOf(leadTeam)} text as a serious basis for agreement, and calls on all delegations to move from posturing to signature.`
+      : `${MINISTRY[team].speaker} cannot accept the ${nameOf(leadTeam)} text as drafted${worstIss ? `, above all on ${worstIss.label.toLowerCase().replace(/\?$/, "")}` : ""}. A durable agreement will not be built on terms our public cannot defend.`;
   if (!API_CONFIGURED) return fallback;
   try {
     const prompt = `You write one official communiqué (max 380 characters, no quotation marks around it, no preamble) for ${MINISTRY[team].wire} in ${PD.scoringContext}. Posture: ${posture}. Subject: ${subjectLabel}. Current press climate: "${moodDispatch}". Speak in the institutional first-person plural of ${MINISTRY[team].speaker}. Be specific and rhetorically strong — cite a principle or fact, reason clearly, and match the public temperature. Output ONLY the statement text.`;
@@ -1026,7 +1026,7 @@ function SeatToggle({ team, value, onToggle }) {
     <button onClick={onToggle}
       className="flex items-center gap-2 px-2.5 py-1.5 rounded w-full"
       style={{ background: PLATE, border: `1px solid ${COLOR.line}` }}>
-      <span className="text-sm font-bold truncate" style={{ color: CHARCOAL }}>{FLAGS[team]} {team}</span>
+      <span className="text-sm font-bold truncate" style={{ color: CHARCOAL }}>{FLAGS[team]} {nameOf(team)}</span>
       <span style={{ marginLeft: "auto", position: "relative", width: 96, height: 26, borderRadius: 999, background: LIGHTGOLD, flexShrink: 0, display: "inline-block" }}>
         <span style={{ position: "absolute", top: 2, left: isAi ? 48 : 2, width: 46, height: 22, borderRadius: 999,
           background: isAi ? CHARCOAL : GOLD,
@@ -1134,7 +1134,7 @@ function Projector({ sh }) {
           <b className="mr-3" style={{ color: COLOR.gold }}>Gamemaster announcement</b>{announcement.text}
         </div>
       )}
-      {adopted && banner({ background: COLOR.gold, color: COLOR.deep }, S.meta.adoptedBanner, `Proposed by ${FLAGS[adopted.team]} ${adopted.team}, endorsed by all delegations`)}
+      {adopted && banner({ background: COLOR.gold, color: COLOR.deep }, S.meta.adoptedBanner, `Proposed by ${FLAGS[adopted.team]} ${nameOf(adopted.team)}, endorsed by all delegations`)}
       {collapsed && !adopted && banner({ background: COLOR.red, color: "#fff" }, S.meta.collapseBanner, S.meta.collapseNote)}
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,0.9fr)] lg:grid-rows-[minmax(0,1fr)] lg:flex-1 lg:min-h-0 gap-7 px-6 lg:px-9 py-4">
@@ -1178,7 +1178,7 @@ function Projector({ sh }) {
                       const leading = featured?.id === p.id;
                       return (
                         <th key={p.id} scope="col" className="text-left px-2 py-3" style={{ borderTop: `3px solid ${leading ? COLOR.gold : "transparent"}` }}>
-                          <div style={{ fontSize: "0.95em" }}>{FLAGS[p.team]} {p.team} draft</div>
+                          <div style={{ fontSize: "0.95em" }}>{FLAGS[p.team]} {nameOf(p.team)} draft</div>
                           <div style={{ fontSize: "0.85em", color: leading ? COLOR.gold : COLOR.onDarkMuted }}>
                             {es.length + 1} of {N_TEAMS} endorsed{flags.adoptedId === p.id ? " · adopted" : leading ? " · leading" : ""}
                           </div>
@@ -1205,13 +1205,13 @@ function Projector({ sh }) {
           )}
           {featured && (
             <div className="px-5 py-3 flex flex-wrap items-center gap-2" style={panel}>
-              <span className="mr-2" style={{ fontSize: "0.9em", fontWeight: 600, color: COLOR.onDarkMuted }}>{FLAGS[featured.team]} {featured.team} draft endorsements</span>
+              <span className="mr-2" style={{ fontSize: "0.9em", fontWeight: 600, color: COLOR.onDarkMuted }}>{FLAGS[featured.team]} {nameOf(featured.team)} draft endorsements</span>
               {TEAMS.map((t) => {
                 const yes = t === featured.team || endorserList(endo, featured.id).includes(t);
                 const pending = pendingList(endo, featured.id).includes(t);
                 return (
                   <span key={t} className="rounded-full px-3 py-1" style={{ fontSize: "0.9em", fontWeight: 600, ...(yes ? { background: COLOR.green, color: "#fff" } : { border: `1px dashed ${pending ? COLOR.gold : COLOR.onDarkMuted}`, color: pending ? COLOR.goldSoft : COLOR.onDarkSoft }) }}>
-                    {FLAGS[t]} {t}{yes ? "" : pending ? ", reaffirming" : ", not yet"}
+                    {FLAGS[t]} {nameOf(t)}{yes ? "" : pending ? ", reaffirming" : ", not yet"}
                   </span>
                 );
               })}
@@ -1233,7 +1233,7 @@ function Projector({ sh }) {
           <div className="px-4 py-3 flex flex-col gap-2" style={panel}>
             {credibility.map(({ t, val }) => (
               <div key={t}>
-                <div className="flex justify-between gap-3" style={{ fontWeight: 600 }}><span>{FLAGS[t]} {t}</span><span style={{ fontFamily: MONO_FONT }}>{val}</span></div>
+                <div className="flex justify-between gap-3" style={{ fontWeight: 600 }}><span>{FLAGS[t]} {nameOf(t)}</span><span style={{ fontFamily: MONO_FONT }}>{val}</span></div>
                 <div className="rounded-full overflow-hidden mt-1" style={{ height: "0.5em", background: "#3a4142" }}>
                   <div className="h-full rounded-full" style={{ width: `${val}%`, background: val >= 50 ? COLOR.gold : "#ff8a70", transition: "width 0.8s" }} />
                 </div>
@@ -1248,7 +1248,7 @@ function Projector({ sh }) {
               {board.map((r, n) => (
                 <li key={r.t} className="flex items-center gap-3 rounded-lg px-4 py-1" style={{ background: n === 0 ? COLOR.gold : COLOR.ink, color: n === 0 ? COLOR.deep : COLOR.paper }}>
                   <b style={{ fontFamily: MONO_FONT, width: "1.5em" }}>{n + 1}</b>
-                  <span className="flex-1" style={{ fontWeight: 600 }}>{FLAGS[r.t]} {r.t}{MEDIATORS.includes(r.t) && <span style={{ fontWeight: 400, fontSize: "0.85em" }}> (mediator)</span>}</span>
+                  <span className="flex-1" style={{ fontWeight: 600 }}>{FLAGS[r.t]} {nameOf(r.t)}{MEDIATORS.includes(r.t) && <span style={{ fontWeight: 400, fontSize: "0.85em" }}> (mediator)</span>}</span>
                   <b style={{ fontFamily: MONO_FONT }}>{flags.revealed ? r.pct : "—"}</b>
                 </li>
               ))}
@@ -1363,7 +1363,7 @@ function PlayersPanel({ game, aiCtl }) {
           const n = countIn(t), ai = aiCtl[t] === "ai";
           return (
             <span key={t} className="text-xs px-2 py-1 rounded-lg" style={{ background: COLOR.paper, fontFamily: MONO_FONT, color: !ai && n === 0 ? RED : CHARCOAL }}>
-              {FLAGS[t]} {t} · {n} {ai ? "· AI seat" : n === 0 ? "· nobody yet" : ""}
+              {FLAGS[t]} {nameOf(t)} · {n} {ai ? "· AI seat" : n === 0 ? "· nobody yet" : ""}
             </span>
           );
         })}
@@ -1489,7 +1489,7 @@ const cardLabel = (text, color = COLOR.muted) => <div style={{ fontSize: 12, fon
 
 function NextCard({ item, hasSchedule, auto, text, dueIn, busy, onFire, onSkip, onInjects }) {
   const inject = item && scheduleKind(item) === "inject" ? INJECT_LIB.find((x) => x.id === item.inject) : null;
-  const shifts = inject?.domesticShift ? Object.entries(inject.domesticShift).map(([t, m]) => `${t} → ${m}`).join(", ") : "";
+  const shifts = inject?.domesticShift ? Object.entries(inject.domesticShift).map(([t, m]) => `${nameOf(t)} → ${m}`).join(", ") : "";
   return (
     <section className={NOW_CARD} style={CARD}>
       {item ? <>
@@ -1524,7 +1524,7 @@ function PressCard({ win, open, left, comms, auto, busy, onOpen, onClose }) {
         <div className="flex flex-wrap gap-1.5 text-xs">
           {TEAMS.map((t) => (
             <span key={t} className="px-2 py-1 rounded-md" style={{ fontWeight: 600, ...(filed.includes(t) ? { background: COLOR.ink, color: COLOR.paper } : { border: `1px dashed ${COLOR.goldText}`, color: COLOR.goldText }) }}>
-              {t}{filed.includes(t) ? "" : ", waiting"}
+              {nameOf(t)}{filed.includes(t) ? "" : ", waiting"}
             </span>
           ))}
         </div>
@@ -1557,7 +1557,7 @@ function LeadCard({ props, endo, adoptedId }) {
   return (
     <section className={NOW_CARD} style={CARD}>
       {cardLabel(adoptedId === draft.id ? "Adopted draft" : `Leading draft · ${live.length} on the table`)}
-      <div style={{ fontSize: 16, fontWeight: 600 }}>{FLAGS[draft.team]} Draft by {draft.team}</div>
+      <div style={{ fontSize: 16, fontWeight: 600 }}>{FLAGS[draft.team]} Draft by {nameOf(draft.team)}</div>
       <div className="text-sm" style={{ color: COLOR.muted }}>{ISSUES.map((i) => i.options[draft.terms[i.id]]).filter(Boolean).join(" · ")}</div>
       <div className="flex items-center gap-3 mt-auto">
         <div className="flex-1 rounded-full" style={{ height: 10, background: COLOR.line }}>
@@ -1565,7 +1565,7 @@ function LeadCard({ props, endo, adoptedId }) {
         </div>
         <span style={{ fontWeight: 600 }}>{yes.length} of {TEAMS.length} endorsed</span>
       </div>
-      {holding.length > 0 && <div className="text-sm" style={{ color: COLOR.muted }}>Holding out: {holding.join(", ")}</div>}
+      {holding.length > 0 && <div className="text-sm" style={{ color: COLOR.muted }}>Holding out: {holding.map(nameOf).join(", ")}</div>}
     </section>
   );
 }
@@ -1615,9 +1615,9 @@ function DelegationTable({ props, endo, flags, pub, comms, clock, rem, seats, wi
       : basis ? Math.round(S.scoring.dealWeight * deal + S.scoring.credWeight * cred) : 0;
     return { t, cred, deal, final };
   }).sort((a, b) => b.final - a.final || b.cred - a.cred);
-  const status = adopted ? `Adopted: ${adopted.team} draft`
+  const status = adopted ? `Adopted: ${nameOf(adopted.team)} draft`
     : collapsed ? "Collapsed: no agreement"
-    : basis ? `In progress, scored against the leading draft (${basis.team})`
+    : basis ? `In progress, scored against the leading draft (${nameOf(basis.team)})`
     : "In progress, no drafts tabled";
   const tag = (text, bg, fg) => <span key={text} className="rounded-md px-2 py-0.5 text-xs whitespace-nowrap" style={{ background: bg, color: fg, fontWeight: 600 }}>{text}</span>;
   const statusOf = (t) => {
@@ -1650,7 +1650,7 @@ function DelegationTable({ props, endo, flags, pub, comms, clock, rem, seats, wi
                 <tr key={r.t} style={{ borderTop: `1px solid ${COLOR.line}` }}>
                   <th scope="row" className={cell} style={{ fontWeight: 600 }}>
                     <span className="inline-block" style={{ width: "1.6em", color: COLOR.muted, fontFamily: MONO_FONT }}>{n + 1}</span>
-                    {FLAGS[r.t]} {r.t}{MEDIATORS.includes(r.t) && <span style={{ fontWeight: 400, color: COLOR.muted }}> (mediator)</span>}
+                    {FLAGS[r.t]} {nameOf(r.t)}{MEDIATORS.includes(r.t) && <span style={{ fontWeight: 400, color: COLOR.muted }}> (mediator)</span>}
                   </th>
                   <td className={cell} style={{ color: COLOR.muted }}>{seats[r.t] === "ai" ? "AI" : "Human"}</td>
                   <td className={cell}>
@@ -1675,7 +1675,7 @@ function DelegationTable({ props, endo, flags, pub, comms, clock, rem, seats, wi
           </tbody>
         </table>
       </div>
-      <div className="text-xs mt-2" style={{ color: COLOR.muted }}>Statements filed: {TEAMS.map((t) => `${t} ${comms.filter((c) => c.team === t).length}`).join(" · ")}</div>
+      <div className="text-xs mt-2" style={{ color: COLOR.muted }}>Statements filed: {TEAMS.map((t) => `${nameOf(t)} ${comms.filter((c) => c.team === t).length}`).join(" · ")}</div>
       {collapsed && !adopted && (
         <div className="text-xs mt-1" style={{ color: COLOR.redText }}>No deal: all final scores are zero. The credibility column still shows who won the public argument; use it in the debrief.</div>
       )}
@@ -1783,7 +1783,7 @@ function Facilitator({ sh, game, onExit }) {
               const lead = leadingProposal(snapshot.props.filter((p) => p.active && p.team !== t), snapshot.endo);
               const worstIss = lead ? worstIssueFor(t, lead.p.terms) : null;
               const subjectLabel = a.subject.type === "general" ? "the situation"
-                : `${a.subject.stance === "for" ? "IN SUPPORT OF" : "AGAINST"} the ${a.leadTeam} draft`;
+                : `${a.subject.stance === "for" ? "IN SUPPORT OF" : "AGAINST"} the ${nameOf(a.leadTeam)} draft`;
               const text = await composeAiCommunique(t, {
                 subject: a.subject, posture: a.posture, leadTeam: a.leadTeam,
                 moodDispatch: MOODS[snapshot.pub.mood]?.dispatch || "", worstIss, subjectLabel,
@@ -1839,7 +1839,7 @@ function Facilitator({ sh, game, onExit }) {
   const [gmReplies, setGmReplies] = useState({});
   /* Chat monitor: #table plus every delegation pair, all read-only except the GM's own posts in #table. */
   const chatChans = [{ id: "table", label: "# table", key: tableKey(P) },
-    ...TEAMS.flatMap((a, i) => TEAMS.slice(i + 1).map((b) => ({ id: `${a}|${b}`, label: `${FLAGS[a]} ${a} ↔ ${FLAGS[b]} ${b}`, key: dmKey(P, a, b) })))];
+    ...TEAMS.flatMap((a, i) => TEAMS.slice(i + 1).map((b) => ({ id: `${a}|${b}`, label: `${FLAGS[a]} ${nameOf(a)} ↔ ${FLAGS[b]} ${nameOf(b)}`, key: dmKey(P, a, b) })))];
   const [chatLogs, setChatLogs] = useState({});
   const [chatSel, setChatSel] = useState("table");
   const [chatPost, setChatPost] = useState("");
@@ -1902,7 +1902,7 @@ function Facilitator({ sh, game, onExit }) {
   };
   /* ---- Stage 1 console additions ---- */
   // Credibility override: absolute set for one delegation.
-  const setCredAbs = (t, value) => act(`cred ${t}`, async () => {
+  const setCredAbs = (t, value) => act(`cred ${nameOf(t)}`, async () => {
     const v = Math.max(0, Math.min(100, Number(value)));
     if (!Number.isFinite(v)) return;
     await writeDoc((d) => {
@@ -1912,12 +1912,12 @@ function Facilitator({ sh, game, onExit }) {
     });
   });
   // Endorsement override: force on/off for any team on any draft (GM-attributed).
-  const gmEndorse = (t, pid, on) => act(`endorse ${t}`, async () => {
+  const gmEndorse = (t, pid, on) => act(`endorse ${nameOf(t)}`, async () => {
     await opEndorse(t, pid, on, true);
-    await sUpdate(K.ann, [], (cur) => [...cur, { ts: Date.now(), gm: true, text: `GM ${on ? "set" : "removed"} ${t} endorsement on draft ${pid}` }], () => true);
+    await sUpdate(K.ann, [], (cur) => [...cur, { ts: Date.now(), gm: true, text: `GM ${on ? "set" : "removed"} ${nameOf(t)} endorsement on draft ${pid}` }], () => true);
   });
   // AI per-seat capability toggle (stored beside seat control under __caps).
-  const toggleCap = (t, cap) => act(`cap ${t}`, async () => {
+  const toggleCap = (t, cap) => act(`cap ${nameOf(t)}`, async () => {
     await writeDoc((d) => {
       const ai = { ...DEFAULT_AI, ...(d[K.ai] || {}) };
       const caps = { ...(ai.__caps || {}) };
@@ -2011,20 +2011,20 @@ function Facilitator({ sh, game, onExit }) {
   const [subPosture, setSubPosture] = useState(POSTURES[0]);
   const [subSubject, setSubSubject] = useState("SITUATION");
   const gmLog = (text) => sUpdate(K.ann, [], (cur) => [...cur, { ts: Date.now(), gm: true, text }], () => true);
-  const subTable = () => act(`table as ${subTeam}`, async () => {
+  const subTable = () => act(`table as ${nameOf(subTeam)}`, async () => {
     const r = await opSubmitDraft(subTeam, subDraft);
     if (!r.ok) throw Object.assign(new Error("t"), { friendly: r.reason === "table-full" ? "Table is full." : "Could not table." });
-    await gmLog(`GM tabled/amended a draft on behalf of ${subTeam}`);
+    await gmLog(`GM tabled/amended a draft on behalf of ${nameOf(subTeam)}`);
   });
-  const subFile = () => act(`file as ${subTeam}`, async () => {
+  const subFile = () => act(`file as ${nameOf(subTeam)}`, async () => {
     if (!pub.window.open) throw Object.assign(new Error("w"), { friendly: "No press window is open." });
     if (subText.trim().length < 20) throw Object.assign(new Error("s"), { friendly: "Statement needs at least 20 characters." });
-    await opFileCommunique(subTeam, { posture: subPosture, subject: subSubject, subjectLabel: subSubject === "SITUATION" ? "the situation" : subSubject, text: subText.trim().slice(0, 400), moodKey: pub.mood });
-    await gmLog(`GM filed a communiqué on behalf of ${subTeam} (window ${pub.window.n})`);
+    await opFileCommunique(subTeam, { posture: subPosture, subject: subSubject, subjectLabel: subSubject === "SITUATION" ? "the situation" : nameOf(subSubject), text: subText.trim().slice(0, 400), moodKey: pub.mood });
+    await gmLog(`GM filed a communiqué on behalf of ${nameOf(subTeam)} (window ${pub.window.n})`);
     setSubText("");
   });
 
-  const setDomestic = (t, key) => act("dom-" + t, async () => {
+  const setDomestic = (t, key) => act(`home mood ${nameOf(t)}`, async () => {
 
     const p = await sGet(K.pub, DEFAULT_PUB);
 
@@ -2060,7 +2060,7 @@ function Facilitator({ sh, game, onExit }) {
       await sSet(K.injects, [...inj, {
         id: `W${n}-${Date.now()}`, tag: PD.pressRoomTag,
         title: `Window ${n} closes — silence noted`,
-        body: `${missed.join(", ")} declined to comment. Correspondents read the silence as weakness.`, ts: Date.now(),
+        body: `${missed.map(nameOf).join(", ")} declined to comment. Correspondents read the silence as weakness.`, ts: Date.now(),
       }]);
     }
   });
@@ -2325,7 +2325,7 @@ function Facilitator({ sh, game, onExit }) {
                   const done = schedFired.includes(it.id);
                   const next = !done && schedNext && schedNext.id === it.id;
                   const j = kind === "inject" ? INJECT_LIB.find((x) => x.id === it.inject) : null;
-                  const shifts = j && j.domesticShift ? Object.entries(j.domesticShift).map(([t, m]) => `${t} → ${m}`).join(", ") : "";
+                  const shifts = j && j.domesticShift ? Object.entries(j.domesticShift).map(([t, m]) => `${nameOf(t)} → ${m}`).join(", ") : "";
                   return (
                     <div key={it.id} className="p-2 rounded-lg flex gap-2 items-start text-xs"
                       style={{ background: done ? COLOR.line : next ? LIGHTGOLD : "white", border: `1px solid ${next ? GOLD : LIGHTGOLD}`, opacity: done ? 0.65 : 1 }}>
@@ -2363,10 +2363,10 @@ function Facilitator({ sh, game, onExit }) {
               const awaiting = lastTeamMsg && !th.some((m) => m.from === "gm" && m.ts > lastTeamMsg.ts);
               return (
                 <div key={t} className="p-2 rounded-lg" style={{ background: awaiting ? LIGHTGOLD : "white", border: `1px solid ${COLOR.line}` }}>
-                  <div className="text-sm font-bold">{FLAGS[t]} {t} {awaiting && <span style={{ color: RED }}>● awaiting reply</span>}</div>
+                  <div className="text-sm font-bold">{FLAGS[t]} {nameOf(t)} {awaiting && <span style={{ color: RED }}>● awaiting reply</span>}</div>
                   {th.slice(-3).map((m) => (
                     <div key={m.id} className="text-xs py-0.5">
-                      <b>{m.from === "gm" ? "You" : t}:</b> {m.text}
+                      <b>{m.from === "gm" ? "You" : nameOf(t)}:</b> {m.text}
                     </div>
                   ))}
                   {th.length === 0 && <div className="text-xs italic opacity-60">No messages.</div>}
@@ -2444,7 +2444,7 @@ function Facilitator({ sh, game, onExit }) {
               return (
                 <div key={c.id} className="border-b py-1" style={{ borderColor: COLOR.line }}>
                   <div onClick={() => designer && setOpenSx(isOpen ? null : c.id)} style={{ cursor: designer ? "pointer" : "default" }}>
-                    <b>{FLAGS[c.team]} {c.team}</b> · W{c.window || "—"} · {c.posture} · re {c.subjectLabel}
+                    <b>{FLAGS[c.team]} {nameOf(c.team)}</b> · W{c.window || "—"} · {c.posture} · re {c.subjectLabel}
                     {c.revisionOf && <b style={{ color: RED }}> (rev)</b>}{c.superseded && <span className="opacity-60"> (superseded)</span>}{c.scored ? <span style={{ fontFamily: MONO_FONT }}>{designer && c.sx ? <> — E{c.sx.e} L{c.sx.l} P{c.sx.p}</> : " —"}{designer && c.sx && c.sx.rel != null && ` R${c.sx.rel}`}{c.sx && c.sx.ad_hominem && (designer ? " ⚠AH" : " ⚠ personal attack")} → net {c.net > 0 ? "+" : ""}{c.net}{c.overridden && " (adjusted)"}</span> : " — scoring…"}
                     <div className="text-xs opacity-70">“{c.text}”</div>
                   </div>
@@ -2488,7 +2488,7 @@ function Facilitator({ sh, game, onExit }) {
                 <div className="space-y-1 max-h-64 overflow-y-auto p-2 rounded-lg" style={{ background: "white", border: `1px solid ${COLOR.line}` }}>
                   {log.length === 0 && <div className="text-xs italic opacity-60">No messages.</div>}
                   {log.map((m) => (
-                    <div key={m.id} className="text-xs"><b>{m.from === "gm" ? "You (GM)" : `${FLAGS[m.from] || ""} ${m.from}`}</b> <span className="opacity-60">{new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> {m.text}</div>
+                    <div key={m.id} className="text-xs"><b>{m.from === "gm" ? "You (GM)" : `${FLAGS[m.from] || ""} ${nameOf(m.from)}`}</b> <span className="opacity-60">{new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> {m.text}</div>
                   ))}
                 </div>
               );
@@ -2522,7 +2522,7 @@ function Facilitator({ sh, game, onExit }) {
                   const d = domesticOf(t); const cur = (pub.domestic || {})[t] || "";
                   return (
                     <div key={t} className="p-2 rounded-lg text-xs" style={{ background: PLATE }}>
-                      <div className="font-bold mb-1">{FLAGS[t]} {t} — {d.label}</div>
+                      <div className="font-bold mb-1">{FLAGS[t]} {nameOf(t)} — {d.label}</div>
                       <div className="flex flex-wrap gap-1 mb-1">
                         <button onClick={() => setDomestic(t, "")} disabled={!!busy} className="px-2 py-1 rounded-lg font-bold"
                           style={!cur ? chip(true) : chip(false)}>baseline</button>
@@ -2542,7 +2542,7 @@ function Facilitator({ sh, game, onExit }) {
           <div className="grid grid-cols-2 gap-1.5 mb-6">
             {TEAMS.map((t) => (
               <div key={t} className="flex items-center gap-2 text-sm">
-                <span className="w-20 font-bold truncate">{t}</span>
+                <span className="w-28 font-bold truncate" title={nameOf(t)}>{nameOf(t)}</span>
                 <input type="number" min="0" max="100" defaultValue={Math.round((pub.cred || {})[t] ?? S.scoring.startCred)}
                   key={`${t}-${Math.round((pub.cred || {})[t] ?? 0)}`}
                   onKeyDown={(e) => { if (e.key === "Enter") setCredAbs(t, e.currentTarget.value); }}
@@ -2568,7 +2568,7 @@ function Facilitator({ sh, game, onExit }) {
                 const caps = aiCapsFor(t, (aiCtl || {}).__caps);
                 return (
                   <div key={t} className="flex flex-wrap items-center gap-2 mb-1.5 text-sm">
-                    <span className="w-24 font-bold">{t}</span>
+                    <span className="w-28 font-bold">{nameOf(t)}</span>
                     {["table", "amend", "endorse", "speak"].map((c) => (
                       <button key={c} onClick={() => toggleCap(t, c)} disabled={!!busy}
                         className="px-2 py-1 rounded-lg text-xs font-bold"
@@ -2587,7 +2587,7 @@ function Facilitator({ sh, game, onExit }) {
               <SubHead note={<>Force or remove any endorsement; logged. A draft adopts when every other delegation has endorsed it; the author's endorsement is implied</>}>Endorsement override</SubHead>
               {orderDrafts(props.filter((p) => p.active), endo).map((p) => (
                 <div key={p.id} className="mb-2 text-xs">
-                  <div className="font-bold mb-1">Draft by {p.team} <span className="opacity-60" style={{ fontFamily: MONO_FONT }}>{p.id}</span>
+                  <div className="font-bold mb-1">Draft by {nameOf(p.team)} <span className="opacity-60" style={{ fontFamily: MONO_FONT }}>{p.id}</span>
                     {(() => { const lv = props.filter((x) => x.active); const newest = lv.length ? lv.reduce((m, x) => (x.ts > m.ts ? x : m)).id : null; const bd = draftBadge(p, endo, newest);
                       return <span className="ml-2 pz-label" style={{ letterSpacing: "0.12em", color: bd.color }}>{bd.text}</span>; })()}
                   </div>
@@ -2598,7 +2598,7 @@ function Facilitator({ sh, game, onExit }) {
                         <button key={t} onClick={() => gmEndorse(t, p.id, !on)} disabled={!!busy}
                           className="px-2 py-1 rounded-lg font-bold"
                           style={on ? { background: GREEN, color: "white" } : chip(false)}>
-                          {t}{on ? " ✓" : ""}
+                          {nameOf(t)}{on ? " ✓" : ""}
                         </button>
                       );
                     })}
@@ -2613,16 +2613,16 @@ function Facilitator({ sh, game, onExit }) {
               {TEAMS.map((t) => (
                 <button key={t} onClick={() => { setSubTeam(t); const mine = props.find((p) => p.team === t && p.active); setSubDraft(mine ? mine.terms : {}); }}
                   className="px-2 py-1 rounded-lg text-xs font-bold"
-                  style={subTeam === t ? chip(true) : chip(false)}>{t}</button>
+                  style={subTeam === t ? chip(true) : chip(false)}>{nameOf(t)}</button>
               ))}
             </div>
-            <div className="text-xs font-bold tracking-wide opacity-70 mb-1">Table or amend a draft for {subTeam}</div>
+            <div className="text-xs font-bold tracking-wide opacity-70 mb-1">Table or amend a draft for {nameOf(subTeam)}</div>
             <TermForm terms={subDraft} setTerms={setSubDraft} />
             <button onClick={subTable} disabled={!!busy || !complete(subDraft) || !!flags.adoptedId}
               className="px-3 py-2 rounded-lg font-bold text-sm mb-4" style={{ background: CHARCOAL, color: GOLD }}>
-              {props.some((p) => p.team === subTeam && p.active) ? `Amend ${subTeam}'s draft` : `Table for ${subTeam}`}
+              {props.some((p) => p.team === subTeam && p.active) ? `Amend ${nameOf(subTeam)}'s draft` : `Table for ${nameOf(subTeam)}`}
             </button>
-            <div className="text-xs font-bold tracking-wide opacity-70 mb-1">File a statement for {subTeam}</div>
+            <div className="text-xs font-bold tracking-wide opacity-70 mb-1">File a statement for {nameOf(subTeam)}</div>
             <div className="flex flex-wrap gap-1 mb-1">
               {POSTURES.map((p) => (
                 <button key={p} onClick={() => setSubPosture(p)} className="px-2 py-1 rounded-lg text-xs font-bold"
@@ -2632,7 +2632,7 @@ function Facilitator({ sh, game, onExit }) {
             <div className="flex flex-wrap gap-1 mb-2">
               {["SITUATION", ...TEAMS.filter((t) => t !== subTeam)].map((sj) => (
                 <button key={sj} onClick={() => setSubSubject(sj)} className="px-2 py-1 rounded-lg text-xs"
-                  style={subSubject === sj ? chip(true) : chip(false)}>{sj}</button>
+                  style={subSubject === sj ? chip(true) : chip(false)}>{nameOf(sj)}</button>
               ))}
             </div>
             <textarea value={subText} onChange={(e) => setSubText(e.target.value.slice(0, 400))} rows={3}
@@ -2640,7 +2640,7 @@ function Facilitator({ sh, game, onExit }) {
               className="w-full p-2 rounded-lg text-sm mb-2" style={{ borderColor: COLOR.line }} />
             <button onClick={subFile} disabled={!!busy || !pub.window.open || subText.trim().length < 20}
               className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: GOLD }}>
-              {pub.window.open ? `File for ${subTeam}` : "No window open"}
+              {pub.window.open ? `File for ${nameOf(subTeam)}` : "No window open"}
             </button>
           </div>
       </Panel>
@@ -2831,13 +2831,13 @@ function ChatPanel({ chans, chat, active, setChanId, unreadOf, me, text, setText
   const endRef = React.useRef(null);
   const newest = msgs.length ? msgs[msgs.length - 1].id : "";
   useEffect(() => { endRef.current && endRef.current.scrollIntoView({ block: "nearest" }); }, [newest, active.id]);
-  const who = (m) => (m.from === "gm" ? "Gamemaster" : m.from === "team" || m.from === me ? "You" : `${FLAGS[m.from] || ""} ${m.from}`.trim());
+  const who = (m) => (m.from === "gm" ? "Gamemaster" : m.from === "team" || m.from === me ? "You" : `${FLAGS[m.from] || ""} ${nameOf(m.from)}`.trim());
   const mine = (m) => m.from === "team" || m.from === me;
   const hhmm = (ts) => new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const blurb = active.kind === "channel" ? "Everyone at the table and the Gamemaster can read this channel."
     : active.kind === "gm" ? "A private line to the Gamemaster for rules questions and in-game requests. No delegation can see it."
     : `Private between you and ${active.label}. The Gamemaster can monitor it.`;
-  const title = active.kind === "channel" ? "# table" : active.kind === "gm" ? "Gamemaster" : `${FLAGS[active.with] || ""} ${active.with}`.trim();
+  const title = active.kind === "channel" ? "# table" : active.kind === "gm" ? "Gamemaster" : `${FLAGS[active.with] || ""} ${active.label}`.trim();
   const canSend = canAct && text.trim().length > 0 && !busy;
   return (
     <div className="md:flex md:gap-4 md:items-stretch">
@@ -3004,7 +3004,8 @@ function TeamView({ team, sh, observer }) {
   const { ann } = sh;
 
   /* Chat: every channel lives in the one shared doc, so reading them all is a single (cached) request. */
-  const chans = channelsFor(P, team, TEAMS, (t) => (sh.aiCtl || {})[t] !== "ai");
+  const chans = channelsFor(P, team, TEAMS, (t) => (sh.aiCtl || {})[t] !== "ai")
+    .map((c) => (c.kind === "dm" ? { ...c, label: nameOf(c.with) } : c));
   const chanSig = chans.map((c) => c.key).join("|");
   const activeChan = chans.find((c) => c.id === chanId) || chans[0];
   useEffect(() => {
@@ -3054,7 +3055,7 @@ function TeamView({ team, sh, observer }) {
       const after = props.filter((p) => p.active && p.team !== team);
       const added = after.find((p) => !before.has(p.id));
       SOUNDS.inject();
-      pushToast(added ? `◆ ${added.team.toUpperCase()} TABLED A DRAFT` : "◆ A DRAFT ON THE TABLE CHANGED", GOLD);
+      pushToast(added ? `◆ ${nameOf(added.team).toUpperCase()} TABLED A DRAFT` : "◆ A DRAFT ON THE TABLE CHANGED", GOLD);
     }
     prevPropSig.current = propSig;
   }, [propSig, pushToast, props, team]);
@@ -3064,7 +3065,7 @@ function TeamView({ team, sh, observer }) {
   useEffect(() => {
     if (lastCommTs > prevCommTs.current) {
       const c = otherComms.find((x) => x.ts === lastCommTs);
-      SOUNDS.comm(); pushToast(`◆ ${c ? c.team.toUpperCase() : "A DELEGATION"} ISSUES A COMMUNIQUÉ`, LIGHTGOLD);
+      SOUNDS.comm(); pushToast(`◆ ${c ? nameOf(c.team).toUpperCase() : "A DELEGATION"} ISSUES A COMMUNIQUÉ`, LIGHTGOLD);
     }
     prevCommTs.current = lastCommTs;
   }, [lastCommTs, pushToast, otherComms]);
@@ -3142,9 +3143,9 @@ function TeamView({ team, sh, observer }) {
   const subjectLabelOf = (s, ps) => {
     if (!s) return "";
     if (s.type === "general") return "the situation";
-    if (s.type === "team") return `the ${s.team} delegation`;
+    if (s.type === "team") return `the ${nameOf(s.team)} delegation`;
     const p = ps.find((x) => x.id === s.id);
-    return `${s.stance === "for" ? "IN SUPPORT OF" : "AGAINST"} the ${p ? p.team : "?"} draft`;
+    return `${s.stance === "for" ? "IN SUPPORT OF" : "AGAINST"} the ${p ? nameOf(p.team) : "?"} draft`;
   };
 
   const fileCommunique = () => act(async () => {
@@ -3216,7 +3217,7 @@ function TeamView({ team, sh, observer }) {
     <div className="ac min-h-screen pb-20 md:pb-8" style={{ background: COLOR.paper, color: COLOR.ink, fontFamily: BODY_FONT, fontSize: 14, lineHeight: 1.45, textAlign: "left", colorScheme: "light" }}>
       <header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 md:px-6 py-3" style={{ background: COLOR.deep, color: COLOR.paper, borderBottom: `3px solid ${COLOR.gold}` }}>
         <div>
-          <div style={{ fontSize: 17, fontWeight: 700 }}>{FLAGS[team]} {team}</div>
+          <div style={{ fontSize: 17, fontWeight: 700 }}>{FLAGS[team]} {nameOf(team)}</div>
           <div style={{ fontSize: 12, color: COLOR.gold }}>
             {observer ? "Observer, view only: your delegate acts for the team" : `${MINISTRY[team].title}${isMed ? " · mediator, you score on closure too" : ""}`} · confidential
           </div>
@@ -3317,7 +3318,7 @@ function TeamView({ team, sh, observer }) {
                   <article key={p.id} className="rounded-xl p-4 flex flex-col gap-3" style={{ ...CARD, ...(flags.adoptedId === p.id && { outline: `3px solid ${COLOR.gold}` }) }}>
                     <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
                       <div>
-                        <div style={{ fontSize: 16, fontWeight: 600 }}>{FLAGS[p.team]} {p.team} draft{own ? " (yours)" : ""}</div>
+                        <div style={{ fontSize: 16, fontWeight: 600 }}>{FLAGS[p.team]} {nameOf(p.team)} draft{own ? " (yours)" : ""}</div>
                         <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span style={{ fontSize: 13, color: COLOR.muted }}>{es.length + 1} of {N_TEAMS} endorsed{pend.length > 0 && ` (+${pend.length} pending)`}</span>
                           <span className="rounded-full px-2 py-0.5" style={{ fontSize: 11, fontWeight: 600, background: tone[0], color: tone[1] }}>{bd.text}</span>
@@ -3451,13 +3452,13 @@ function TeamView({ team, sh, observer }) {
                   <button onClick={() => setSubject({ type: "general" })} aria-pressed={subject?.type === "general"} className={CHIP} style={chip(subject?.type === "general")}>The situation</button>
                   {TEAMS.filter((t) => t !== team).map((t) => {
                     const on = subject?.type === "team" && subject.team === t;
-                    return <button key={t} onClick={() => setSubject({ type: "team", team: t })} aria-pressed={on} className={CHIP} style={chip(on)}>{FLAGS[t]} {t}</button>;
+                    return <button key={t} onClick={() => setSubject({ type: "team", team: t })} aria-pressed={on} className={CHIP} style={chip(on)}>{FLAGS[t]} {nameOf(t)}</button>;
                   })}
                   {live.map((p) => ["for", "against"].map((stance) => {
                     const on = subject?.type === "prop" && subject.id === p.id && subject.stance === stance;
                     return (
                       <button key={`${p.id}-${stance}`} onClick={() => setSubject({ type: "prop", id: p.id, stance })} aria-pressed={on} className={CHIP} style={chip(on, stance === "against")}>
-                        {stance === "for" ? "For" : "Against"} {p.team} draft
+                        {stance === "for" ? "For" : "Against"} {nameOf(p.team)} draft
                       </button>
                     );
                   }))}

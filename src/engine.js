@@ -48,6 +48,9 @@ export function loadEngine(normalized) {
   AI_CFG = { ...AI_DEFAULTS, ...(S.mechanics.ai || {}) };
 }
 
+/* What screens print. The id is what's stored; it can be hyphenated. */
+export const nameOf = (team) => DELEG?.[team]?.name || team;
+
 export const issueWeight = (iss) => (iss.type === "ranked" ? iss.options.length : (iss.weight ?? 2));
 /* v1.5 — Priority issue. A delegation's `priority` issue (cartridge field on the
    delegation) counts at scoring.priorityWeight (default 2×). Everything else is 1×.
@@ -271,7 +274,7 @@ export function aiDecide(team, snapshot, now, mem, totalMs) {
     const iss = worstIssueFor(team, lead.p.terms);
     if (iss) actions.push({
       type: "floor", draftId: lead.p.id,
-      text: `${DELEG[team].name} signals it cannot accept the current ${lead.p.team} text on ${iss.label.toLowerCase().replace(/\?$/, "")}.`,
+      text: `${DELEG[team].name} signals it cannot accept the current ${nameOf(lead.p.team)} text on ${iss.label.toLowerCase().replace(/\?$/, "")}.`,
     });
   }
 
