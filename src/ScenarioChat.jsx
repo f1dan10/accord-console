@@ -5,14 +5,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { cartridgeFromSpec, checkCartridge, specProblems } from "./cartridge.js";
+import { COLOR } from "./theme.js";
 import {
   TOPICS, MAX_IDEA_CHARS, MAX_ANSWER_CHARS, MAX_QUESTIONS,
   emptyChat, answerQuestion, rewind, canDraft, choiceText, wireBrief, runJob,
   loadChat, saveChat, clearChat,
 } from "./builder.js";
 
-const ERR = "#ff8a70";
-const LINE = "#3a3f40";
+const ERR = COLOR.redText;
+const LINE = COLOR.line;
 
 const problemsIn = (spec) => {
   const cartridge = cartridgeFromSpec(spec);
@@ -30,8 +31,8 @@ function Choice({ choice, tag, primary, onPick, ui }) {
   if (!choice?.label) return null;
   return (
     <button onClick={() => onPick(choiceText(choice))} className="text-left p-3 rounded"
-      style={{ ...ui.BTN_SECONDARY, ...(primary && { border: `2px solid ${ui.GOLD}` }), display: "block", width: "100%" }}>
-      <span className="block text-xs tracking-widest" style={{ color: primary ? ui.GOLD : "#c9c4b8", fontFamily: ui.MONO_FONT }}>{tag}</span>
+      style={{ ...ui.BTN_SECONDARY, ...(primary && { border: `2px solid ${COLOR.gold}`, background: "#fff" }), display: "block", width: "100%" }}>
+      <span className="block text-xs tracking-widest" style={{ color: primary ? ui.GOLD : COLOR.muted, fontFamily: ui.MONO_FONT }}>{tag}</span>
       <span className="block font-bold mt-1" style={{ fontFamily: ui.BODY_HI }}>{choice.label}</span>
       {choice.detail && <span className="block mt-1" style={{ opacity: 0.8 }}>{choice.detail}</span>}
     </button>
@@ -125,7 +126,7 @@ export default function ScenarioChat({ ui, onBuilt, onCancel }) {
 
   const field = { ...ui.INPUT, width: "100%", resize: "vertical" };
   const lab = { fontFamily: ui.MONO_FONT, fontSize: 11, letterSpacing: "0.12em", opacity: 0.75 };
-  const mine = { background: "#31383a", borderRadius: 8, marginLeft: "auto", maxWidth: "85%", width: "fit-content" };
+  const mine = { background: COLOR.goldSoft, borderRadius: 8, marginLeft: "auto", maxWidth: "85%", width: "fit-content" };
   const theirs = { border: `1px solid ${LINE}`, borderRadius: 8, maxWidth: "85%", width: "fit-content" };
   const canWrite = started && canDraft(chat);
 
@@ -206,7 +207,7 @@ export default function ScenarioChat({ ui, onBuilt, onCancel }) {
       )}
       <div ref={end} />
 
-      <div className="flex gap-2 flex-wrap mt-5 pt-3" style={{ borderTop: "1px solid #34393a" }}>
+      <div className="flex gap-2 flex-wrap mt-5 pt-3" style={{ borderTop: `1px solid ${COLOR.line}` }}>
         {!started && (
           <button onClick={start} disabled={!idea.trim()} className="px-3 py-2 rounded text-sm font-bold" style={ui.BTN_PRIMARY}>Start</button>
         )}

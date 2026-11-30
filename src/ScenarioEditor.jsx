@@ -7,6 +7,7 @@
    references consistent. An unsaved draft is kept in this browser. */
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { api } from "./api.js";
+import { COLOR } from "./theme.js";
 import {
   checkCartridge, summarize, parseCartridge, normalizeCartridge, GAME_MODES, MODE_IDS, modeOf,
   addDelegation, renameDelegation, removeDelegation,
@@ -15,7 +16,7 @@ import {
 } from "./cartridge.js";
 
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
-const ERR = "#ff8a70";
+const ERR = COLOR.redText;
 const ORDINAL = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
 const draftKey = (replacing) => `accord-scenario-draft:${replacing ? replacing.scenarioId : "new"}`;
 function readDraft(key) {
@@ -123,9 +124,9 @@ export default function ScenarioEditor({ initial, replacing, ui, onSaved, onCanc
 function Checks({ hard, advisory, s, ui }) {
   const sum = hard.length ? null : summarize(s).text;
   return (
-    <div className="mb-3 p-3 rounded text-sm" style={{ border: `1px solid ${hard.length ? ERR : "#3a6b55"}` }}>
+    <div className="mb-3 p-3 rounded text-sm" style={{ border: `1px solid ${hard.length ? ERR : COLOR.green}` }}>
       {hard.length === 0
-        ? <div><b style={{ color: "#46A07C" }}>✓ Ready to save</b> <span style={{ opacity: 0.75 }}>· {sum}</span></div>
+        ? <div><b style={{ color: COLOR.greenText }}>✓ Ready to save</b> <span style={{ opacity: 0.75 }}>· {sum}</span></div>
         : <details open>
             <summary className="cursor-pointer" style={{ color: ERR }}><b>{hard.length} problem{hard.length === 1 ? "" : "s"} to fix before saving</b></summary>
             <ul className="list-disc pl-5 mt-1" style={{ color: ERR }}>{hard.slice(0, 15).map((f, i) => <li key={i}>{f.text}</li>)}</ul>
@@ -133,7 +134,7 @@ function Checks({ hard, advisory, s, ui }) {
           </details>}
       {advisory.length > 0 && (
         <details className="mt-1 text-xs">
-          <summary className="cursor-pointer" style={{ color: "#a07800" }}>{advisory.length} design note{advisory.length === 1 ? "" : "s"} (won't stop the game)</summary>
+          <summary className="cursor-pointer" style={{ color: COLOR.goldText }}>{advisory.length} design note{advisory.length === 1 ? "" : "s"} (won't stop the game)</summary>
           <ul className="list-disc pl-5 mt-1" style={{ opacity: 0.85 }}>{advisory.map((f, i) => <li key={i}>{f.text}</li>)}</ul>
         </details>
       )}
@@ -211,7 +212,7 @@ function Row({ children }) {
 function Card({ title, onUp, onDown, onRemove, removeLabel = "Remove", ui, children }) {
   const btn = "px-2 py-1 rounded text-xs";
   return (
-    <div className="rounded p-3 mb-3" style={{ border: "1px solid #3a3f40" }}>
+    <div className="rounded p-3 mb-3" style={{ border: `1px solid ${COLOR.line}` }}>
       <div className="flex items-center gap-1 mb-2">
         <span className="font-bold flex-1" style={{ fontFamily: ui.BODY_HI }}>{title}</span>
         {onUp && <button onClick={onUp} className={btn} style={ui.BTN_SECONDARY} aria-label="Move up">↑</button>}
@@ -579,7 +580,7 @@ function RawJson({ s, setS, ui }) {
       <div className="flex gap-2 items-center mt-2 flex-wrap">
         <button onClick={applyJson} className="px-3 py-2 rounded text-sm font-bold" style={ui.BTN_PRIMARY}>Apply</button>
         <button onClick={() => { setText(JSON.stringify(s, null, 2)); setMsg(""); }} className="px-3 py-2 rounded text-sm" style={ui.BTN_SECONDARY}>Reset to current</button>
-        {msg && <span className="text-sm" role="status" style={{ color: msg === "Applied." ? "#46A07C" : ERR }}>{msg}</span>}
+        {msg && <span className="text-sm" role="status" style={{ color: msg === "Applied." ? COLOR.greenText : ERR }}>{msg}</span>}
       </div>
     </>
   );

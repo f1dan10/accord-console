@@ -17,7 +17,8 @@ import ScenarioChat from "./ScenarioChat.jsx";
 import { clearChat } from "./builder.js";
 import Login from "./Login.jsx";
 import Wordmark from "./Wordmark.jsx";
-import { FONT, MONO } from "./theme.js";
+import { FONT, MONO, COLOR } from "./theme.js";
+import AppHeader from "./AppHeader.jsx";
 import { takeJoinWord } from "./pendingJoin.js";
 
 /* ============================================================
@@ -1038,7 +1039,7 @@ function SeatToggle({ team, value, onToggle }) {
   return (
     <button onClick={onToggle}
       className="flex items-center gap-2 px-2.5 py-1.5 rounded w-full"
-      style={{ background: PLATE }}>
+      style={{ background: PLATE, border: `1px solid ${COLOR.line}` }}>
       <span className="text-sm font-bold truncate" style={{ color: CHARCOAL }}>{FLAGS[team]} {team}</span>
       <span style={{ marginLeft: "auto", position: "relative", width: 96, height: 26, borderRadius: 999, background: LIGHTGOLD, flexShrink: 0, display: "inline-block" }}>
         <span style={{ position: "absolute", top: 2, left: isAi ? 48 : 2, width: 46, height: 22, borderRadius: 999,
@@ -3380,35 +3381,55 @@ function TeamView({ team, sh, observer }) {
 const AUTH_INPUT = { background: CHARCOAL, color: PAPER, border: "1px solid #4a4f50", fontFamily: BODY_HI };
 const AUTH_LINK = { color: GOLD, fontFamily: BODY_HI, background: "none", border: 0, padding: 0, cursor: "pointer", textDecoration: "underline" };
 
-function AuthField({ label, ...props }) {
-  return (
-    <label className="block text-left mb-3">
-      <span className="block text-xs pz-label mb-1" style={{ color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.08em" }}>{label}</span>
-      <input {...props} required className="w-full px-3 py-3 rounded" style={AUTH_INPUT} />
-    </label>
-  );
-}
 
 /* ============ PROFESSOR DASHBOARD ============
    The professor's games with their status, New game, and the buttons that open
    one (?game=<id>, see GameEntry). Starting or resuming flips the game to live
    first, so students can join and write again. */
 const STATUS_CHIP = {
-  lobby: { label: "NOT STARTED", bg: "transparent", fg: GOLD, border: GOLD },
-  live: { label: "LIVE", bg: GREEN, fg: PAPER },
-  paused: { label: "PAUSED", bg: GOLD, fg: DEEP },
-  completed: { label: "COMPLETED", bg: "#3a3f40", fg: "#c9c4b8" },
+  lobby: { label: "Not started", bg: COLOR.goldSoft, fg: COLOR.goldText },
+  live: { label: "Live", bg: COLOR.green, fg: "#fff" },
+  paused: { label: "Paused", bg: COLOR.line, fg: COLOR.ink },
+  completed: { label: "Finished", bg: COLOR.greenSoft, fg: COLOR.greenText },
 };
 const STATUS_ORDER = { live: 0, paused: 1, lobby: 2, completed: 3 };
-const CARD = { background: CHARCOAL, border: "1px solid #34393a" };
-const BTN_PRIMARY = { background: GOLD, color: DEEP, fontFamily: BODY_HI };
-const BTN_SECONDARY = { background: "transparent", color: PAPER, fontFamily: BODY_HI, border: "1px solid #5a6061" };
+const CARD = { background: COLOR.surface, border: `1px solid ${COLOR.line}`, color: COLOR.ink };
+const BTN_PRIMARY = { background: COLOR.ink, color: COLOR.paper, fontWeight: 600 };
+const BTN_SECONDARY = { background: "transparent", color: COLOR.ink, border: `1px solid ${COLOR.field}`, fontWeight: 600 };
+const BTN_GOLD = { background: COLOR.gold, color: COLOR.deep, fontWeight: 700 };
+const DASH_INPUT = { background: "#fff", color: COLOR.ink, border: `1px solid ${COLOR.field}` };
+const TEXT_LINK = { background: "none", border: 0, padding: 0, color: COLOR.ink, fontWeight: 600, textDecoration: "underline", cursor: "pointer" };
+const BTN = "rounded-lg px-4 py-2.5 text-sm";          // button shape on the dashboard
+const H2 = { margin: 0, fontSize: "1rem", lineHeight: 1.4, letterSpacing: 0, color: COLOR.ink };
+
+/* A card with its own heading, for the dashboard's sections. */
+function DashField({ label, ...props }) {
+  return (
+    <label className="flex flex-col gap-1.5 mb-3">
+      <span style={{ fontSize: 13, fontWeight: 600 }}>{label}</span>
+      <input {...props} required className="w-full rounded-lg px-3 py-2.5" style={DASH_INPUT} />
+    </label>
+  );
+}
+function Panel({ id, title, actions, children }) {
+  return (
+    <section id={id} className="rounded-xl p-4 sm:p-5 text-sm" style={CARD}>
+      {(title || actions) && (
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <h2 style={H2}>{title}</h2>
+          {actions}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+const Problem = ({ children, className = "mb-3" }) => <div className={`${className} text-sm`} role="alert" style={{ color: COLOR.redText }}>{children}</div>;
 
 function StatusChip({ status }) {
   const c = STATUS_CHIP[status] || STATUS_CHIP.completed;
   return (
-    <span className="text-xs px-2 py-1 rounded font-bold whitespace-nowrap"
-      style={{ background: c.bg, color: c.fg, border: `1px solid ${c.border || c.bg}`, fontFamily: MONO_FONT, letterSpacing: "0.06em" }}>
+    <span className="rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap" style={{ background: c.bg, color: c.fg, fontWeight: 600 }}>
       {c.label}
     </span>
   );
@@ -3425,7 +3446,7 @@ async function loadLibraryChoice(entry) {
   return { id: entry.scenarioId, key: `lib:${entry.scenarioId}@${entry.updatedAt}`, title: entry.title, cartridge: body };
 }
 
-function NewGameForm({ onCreated, onCancel }) {
+function NewGameForm({ initialScenarioId, onCreated, onCancel }) {
   const [title, setTitle] = useState("");
   const [library, setLibrary] = useState(null); // scenario metadata, newest first
   const [choice, setChoice] = useState(null);   // BUILTIN_CHOICE or a loaded library entry
@@ -3446,12 +3467,12 @@ function NewGameForm({ onCreated, onCancel }) {
     } catch (e) { setErr(e.message); }
   }, []);
 
-  // The newest library scenario is the default; the template when the library is empty.
+  // The scenario asked for, else the newest in the library, else the template.
   useEffect(() => {
     api("GET", "/scenarios")
-      .then(({ scenarios }) => { setLibrary(scenarios); return choose(scenarios[0] || null); })
+      .then(({ scenarios }) => { setLibrary(scenarios); return choose(scenarios.find((x) => x.scenarioId === initialScenarioId) || scenarios[0] || null); })
       .catch((e) => { setLibrary([]); setErr(e.message); choose(null); });
-  }, [choose]);
+  }, [choose, initialScenarioId]);
 
   // Optional: continue from a session export instead of a blank game.
   const pickFile = async (file) => {
@@ -3491,15 +3512,14 @@ function NewGameForm({ onCreated, onCancel }) {
     } catch (e) { setErr(e.message); setBusy(false); }
   };
 
-  const label = (text) => <div className="text-xs pz-label mb-1" style={{ color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.08em" }}>{text}</div>;
+  const label = (text) => <div className="mb-1.5" style={{ fontSize: 13, fontWeight: 600 }}>{text}</div>;
   return (
-    <div className="rounded p-4 mb-6" style={CARD}>
-      <h3 className="font-bold mb-3" style={{ color: PAPER, fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>NEW GAME</h3>
+    <Panel title="New game">
       <label className="block mb-3">
-        {label("SCENARIO")}
+        {label("Scenario")}
         <select value={choice ? choice.id || "" : ""} disabled={!library || busy}
           onChange={(e) => choose(library.find((x) => x.scenarioId === e.target.value) || null)}
-          className="w-full px-3 py-3 rounded" style={AUTH_INPUT}>
+          className="w-full rounded-lg px-3 py-2.5" style={DASH_INPUT}>
           {(library || []).map((x) => {
             const m = x.summary?.mode && GAME_MODES[x.summary.mode];
             return <option key={x.scenarioId} value={x.scenarioId}>{x.title}{m && !m.implemented ? ` (${m.name}, not scored yet)` : ""}</option>;
@@ -3507,58 +3527,72 @@ function NewGameForm({ onCreated, onCancel }) {
           <option value="">{BUILTIN_CHOICE.title}</option>
         </select>
         {library && library.length === 0 && (
-          <span className="block mt-1 text-xs" style={{ opacity: 0.7 }}>Upload a cartridge under <b>Scenarios</b> below to run your own case.</span>
+          <span className="block mt-1 text-xs" style={{ color: COLOR.muted }}>Build or upload a scenario below to run your own case.</span>
         )}
-        {choice && <ScoringNotice s={S} dark compact />}
+        {choice && <ScoringNotice s={S} compact />}
       </label>
-      {!choice ? <div className="text-sm mb-4" style={{ opacity: 0.7 }}>Loading scenarios…</div> : <>
-        <AuthField label="NAME (e.g. course and section)" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
-        <AuthField label="CLOCK (minutes)" type="number" min={5} max={300} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
-        {label("SEATS (you can switch these during play)")}
+      {!choice ? <div className="mb-4" style={{ color: COLOR.muted }}>Loading scenarios…</div> : <>
+        <DashField label="Name (e.g. course and section)" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} />
+        <DashField label="Clock (minutes)" type="number" min={5} max={300} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+        {label("Seats (you can switch these during play)")}
         <div className="grid gap-2 mb-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}>
           {TEAMS.map((t) => (
             <SeatToggle key={t} team={t} value={seats[t]} onToggle={() => setSeats((s) => ({ ...s, [t]: s[t] === "ai" ? "human" : "ai" }))} />
           ))}
         </div>
-        {label("CONTINUE FROM A SAVED EXPORT (optional)")}
-        <div className="mb-4 text-sm">
+        {label("Continue from a saved export (optional)")}
+        <div className="mb-4">
           <input type="file" accept="application/json,.json" aria-label="Session export file"
-            onChange={(e) => pickFile(e.target.files && e.target.files[0])} style={{ color: PAPER }} />
-          {fromFile && <div className="mt-2" style={{ color: GOLD }}>{fromFile.name}: {fromFile.summary}</div>}
+            onChange={(e) => pickFile(e.target.files && e.target.files[0])} />
+          {fromFile && <div className="mt-2" style={{ color: COLOR.goldText }}>{fromFile.name}: {fromFile.summary}</div>}
         </div>
       </>}
       <div className="flex gap-2 flex-wrap">
-        <button onClick={create} disabled={busy || !choice} aria-busy={busy ? "true" : "false"} className="px-4 py-2 rounded font-bold" style={BTN_PRIMARY}>Create game</button>
-        <button onClick={onCancel} disabled={busy} className="px-4 py-2 rounded" style={BTN_SECONDARY}>Cancel</button>
+        <button onClick={create} disabled={busy || !choice} aria-busy={busy ? "true" : "false"} className={BTN} style={BTN_PRIMARY}>Create game</button>
+        <button onClick={onCancel} disabled={busy} className={BTN} style={BTN_SECONDARY}>Cancel</button>
       </div>
-      {err && <div className="mt-3 text-sm" role="alert" style={{ color: "#ff8a70" }}>{err}</div>}
-    </div>
+      {err && <Problem className="mt-3">{err}</Problem>}
+    </Panel>
   );
 }
 
-/* Shown right after creating a game: the join word, large enough to project. */
+/* The join word, large enough to read across a room. */
+function JoinCode({ code }) {
+  return (
+    <div className="rounded-xl px-5 py-4 text-center" style={{ background: COLOR.deep, flex: "1 1 220px" }}>
+      <div style={{ fontSize: 12, letterSpacing: "0.12em", color: COLOR.onDarkMuted }}>JOIN CODE</div>
+      <div style={{ fontFamily: MONO_FONT, fontWeight: 700, fontSize: "clamp(2rem, 7vw, 2.75rem)", letterSpacing: "0.1em", lineHeight: 1.3, color: COLOR.gold, wordBreak: "break-all" }}>
+        {code.toUpperCase()}
+      </div>
+      <div style={{ fontSize: 13, color: COLOR.onDarkMuted }}>Students sign in and type this word under Join a game.</div>
+    </div>
+  );
+}
+const ON_DARK_OUTLINE = { border: `1px solid ${COLOR.onDarkMuted}`, color: COLOR.paper, fontWeight: 600, textDecoration: "none", background: "transparent" };
+
+/* Shown right after creating a game. */
 function ShareCode({ game, onOpen, onDone }) {
   return (
-    <div className="rounded p-6 mb-6 text-center" style={{ ...CARD, border: `1px solid ${GOLD}` }}>
-      <div className="text-xs pz-label mb-2" style={{ color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.12em" }}>SHARE THIS CODE WITH YOUR CLASS</div>
-      <div className="font-bold mb-2" style={{ color: GOLD, fontFamily: MONO_FONT, fontSize: "clamp(2.4rem, 10vw, 4.5rem)", letterSpacing: "0.12em", lineHeight: 1.1, wordBreak: "break-all" }}>
-        {game.code.toUpperCase()}
+    <div className="rounded-2xl p-5 sm:p-6 flex flex-wrap items-center gap-5" style={{ background: COLOR.ink, color: COLOR.paper }}>
+      <div style={{ flex: "999 1 300px" }}>
+        <div style={{ fontSize: 13, color: COLOR.onDarkMuted }}>Game created</div>
+        <div className="text-2xl" style={{ fontWeight: 700 }}>{game.title}</div>
+        <div className="flex gap-2 flex-wrap mt-4">
+          <button onClick={onOpen} className={BTN} style={BTN_GOLD}>Start game</button>
+          <a href={projectorUrl(game.gameId)} target="_blank" rel="noreferrer" className={BTN} style={ON_DARK_OUTLINE}>Open projector</a>
+          <button onClick={onDone} className={BTN} style={ON_DARK_OUTLINE}>Back to games</button>
+        </div>
       </div>
-      <div className="text-sm mb-5" style={{ opacity: 0.8 }}>{game.title} · students sign in, choose <b>Join a game</b> and type this word.</div>
-      <div className="flex gap-2 justify-center flex-wrap">
-        <button onClick={onOpen} className="px-4 py-2 rounded font-bold" style={BTN_PRIMARY}>Start game</button>
-        <a href={projectorUrl(game.gameId)} target="_blank" rel="noreferrer" className="px-4 py-2 rounded" style={{ ...BTN_SECONDARY, textDecoration: "none" }}>Open projector</a>
-        <button onClick={onDone} className="px-4 py-2 rounded" style={BTN_SECONDARY}>Back to games</button>
-      </div>
+      <JoinCode code={game.code} />
     </div>
   );
 }
 
-function ProfessorGames() {
+/* `newGame` is null, or the open New game form ({ scenarioId } preselects one). */
+function ProfessorGames({ newGame, setNewGame }) {
   const [games, setGames] = useState(null);
   const [err, setErr] = useState("");
   const [opening, setOpening] = useState("");
-  const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState(null);
 
   const load = useCallback(async () => {
@@ -3592,45 +3626,76 @@ function ProfessorGames() {
     completed: [["View results", true]],
   };
 
+  const detail = (g) => [
+    g.setup?.minutes && `${g.setup.minutes} minute clock`,
+    `created ${shortDate(g.createdAt)}`,
+    g.updatedAt !== g.createdAt && `updated ${shortDate(g.updatedAt)}`,
+  ].filter(Boolean).join(" · ");
+  const buttons = (g, onDark) => (actions[g.status] || []).map(([label, primary]) => primary
+    ? <button key={label} onClick={() => open(g)} disabled={!!opening} aria-busy={opening === g.gameId ? "true" : "false"}
+        className={BTN} style={onDark ? BTN_GOLD : BTN_SECONDARY}>{label}</button>
+    : <a key={label} href={projectorUrl(g.gameId)} target="_blank" rel="noreferrer"
+        className={BTN} style={onDark ? ON_DARK_OUTLINE : { ...BTN_SECONDARY, textDecoration: "none" }}>{label}</a>);
+  const count = (status, word) => { const n = (games || []).filter((g) => g.status === status).length; return n ? `${n} ${word}` : null; };
+  const tally = [count("live", "live"), count("paused", "paused"), count("lobby", "not started"), count("completed", "finished")].filter(Boolean).join(", ");
+  const live = (games || []).filter((g) => g.status === "live");
+  const others = (games || []).filter((g) => g.status !== "live");
+
   return (
-    <>
-      <div className="flex items-center justify-between gap-3 mt-6 mb-4 flex-wrap">
-        <h2 className="text-xl font-bold" style={{ color: PAPER, fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>YOUR GAMES</h2>
-        {!creating && !created && (
-          <button onClick={() => setCreating(true)} className="px-4 py-2 rounded font-bold" style={BTN_PRIMARY}>+ New game</button>
+    <section id="sec-games" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl" style={{ margin: 0, letterSpacing: 0, color: COLOR.ink }}>Your games</h1>
+          {tally && <div style={{ color: COLOR.muted }}>{tally}</div>}
+        </div>
+        {!newGame && !created && (
+          <button onClick={() => setNewGame({})} className={`${BTN} inline-flex items-center gap-2`} style={BTN_PRIMARY}>
+            {/* Drawn, not typed, so it stays crisp and whole at any text size. */}
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" style={{ flexShrink: 0 }}>
+              <path d="M9 3v12M3 9h12" />
+            </svg>
+            New game
+          </button>
         )}
       </div>
-      {creating && <NewGameForm onCancel={() => setCreating(false)} onCreated={(g) => { setCreating(false); setCreated(g); load(); }} />}
+      {newGame && <NewGameForm key={newGame.scenarioId || "any"} initialScenarioId={newGame.scenarioId}
+        onCancel={() => setNewGame(null)} onCreated={(g) => { setNewGame(null); setCreated(g); load(); }} />}
       {created && <ShareCode game={created} onOpen={() => open(created)} onDone={() => setCreated(null)} />}
-      {err && <div className="mb-4 text-sm" role="alert" style={{ color: "#ff8a70" }}>{err}</div>}
-      {games === null && !err && <div className="text-sm" style={{ opacity: 0.7 }}>Loading your games…</div>}
-      {games && games.length === 0 && !creating && !created && (
-        <div className="text-sm" style={{ opacity: 0.75 }}>No games yet. Choose <b>New game</b> to set one up and get a code for your class.</div>
+      {err && <Problem className="">{err}</Problem>}
+      {games === null && !err && <div style={{ color: COLOR.muted }}>Loading your games…</div>}
+      {games && games.length === 0 && !newGame && !created && (
+        <div className="rounded-xl p-5" style={CARD}>No games yet. Choose <b>New game</b> to set one up and get a code for your class.</div>
       )}
-      <div className="flex flex-col gap-3">
-        {(games || []).map((g) => (
-          <div key={g.gameId} className="rounded p-4 flex items-center gap-3 flex-wrap" style={CARD}>
-            <div className="flex-1" style={{ minWidth: 200 }}>
-              <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="font-bold" style={{ fontFamily: BODY_HI }}>{g.title}</span>
-                <StatusChip status={g.status} />
-              </div>
-              <div className="text-xs" style={{ opacity: 0.7, fontFamily: MONO_FONT }}>
-                {g.scenarioTitle || BUILTIN_CHOICE.title} · {g.status !== "completed" && <>CODE <span style={{ color: GOLD }}>{g.code.toUpperCase()}</span> · </>}
-                created {shortDate(g.createdAt)}{g.updatedAt !== g.createdAt && <> · updated {shortDate(g.updatedAt)}</>}
-              </div>
+      {live.map((g) => (
+        <article key={g.gameId} className="rounded-2xl p-5 sm:p-6 flex flex-wrap items-center gap-5" style={{ background: COLOR.ink, color: COLOR.paper }}>
+          <div style={{ flex: "999 1 300px" }}>
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusChip status={g.status} />
+              <span style={{ fontSize: 13, color: COLOR.onDarkMuted }}>{g.scenarioTitle || BUILTIN_CHOICE.title}</span>
             </div>
-            <div className="flex gap-2 flex-wrap">
-              {(actions[g.status] || []).map(([label, primary]) => primary
-                ? <button key={label} onClick={() => open(g)} disabled={!!opening} aria-busy={opening === g.gameId ? "true" : "false"}
-                    className="px-4 py-2 rounded font-bold text-sm" style={BTN_PRIMARY}>{label}</button>
-                : <a key={label} href={projectorUrl(g.gameId)} target="_blank" rel="noreferrer"
-                    className="px-4 py-2 rounded text-sm" style={{ ...BTN_SECONDARY, textDecoration: "none" }}>{label}</a>)}
-            </div>
+            <div className="text-xl mt-1.5" style={{ fontWeight: 700 }}>{g.title}</div>
+            <div style={{ fontSize: 13, color: COLOR.onDarkMuted }}>{detail(g)}</div>
+            <div className="flex flex-wrap gap-2 mt-4">{buttons(g, true)}</div>
           </div>
-        ))}
-      </div>
-    </>
+          <JoinCode code={g.code} />
+        </article>
+      ))}
+      {others.length > 0 && (
+        <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))" }}>
+          {others.map((g) => (
+            <article key={g.gameId} className="rounded-xl p-4 flex flex-col gap-2" style={CARD}>
+              <div className="flex items-center gap-2"><StatusChip status={g.status} />
+                {g.status !== "completed" && <span style={{ fontSize: 12, color: COLOR.muted }}>Code <b style={{ fontFamily: MONO_FONT, color: COLOR.ink }}>{g.code.toUpperCase()}</b></span>}
+              </div>
+              <div style={{ fontSize: 16, fontWeight: 600 }}>{g.title}</div>
+              <div style={{ fontSize: 13, color: COLOR.muted }}>{g.scenarioTitle || BUILTIN_CHOICE.title}</div>
+              <div style={{ fontSize: 13, color: COLOR.muted }}>{detail(g)}</div>
+              <div className="flex flex-wrap gap-2 mt-auto pt-1">{buttons(g, false)}</div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -3682,41 +3747,40 @@ function StudentGames() {
 
   return (
     <>
-      <form onSubmit={join} className="rounded p-4 mt-6 mb-6" style={CARD}>
-        <h2 className="text-xl font-bold mb-3" style={{ color: PAPER, fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>JOIN A GAME</h2>
-        <div className="flex gap-2 flex-wrap">
+      <Panel title="Join a game">
+        <form onSubmit={join} className="flex gap-2 flex-wrap">
           <input value={word} onChange={(e) => setWord(e.target.value)} placeholder="e.g. southern"
             aria-label="Game code" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-            className="flex-1 px-3 py-3 rounded text-lg font-bold" style={{ ...AUTH_INPUT, color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.08em", minWidth: 200 }} />
-          <button type="submit" disabled={joining} aria-busy={joining ? "true" : "false"} className="px-5 py-3 rounded font-bold" style={BTN_PRIMARY}>Join</button>
-        </div>
-        {joinErr && <div className="mt-3 text-sm" role="alert" style={{ color: "#ff8a70" }}>{joinErr}</div>}
-      </form>
+            className="flex-1 rounded-lg px-3 py-3 text-lg" style={{ ...DASH_INPUT, fontFamily: MONO_FONT, fontWeight: 700, letterSpacing: "0.08em", minWidth: 200 }} />
+          <button type="submit" disabled={joining} aria-busy={joining ? "true" : "false"} className={BTN} style={BTN_PRIMARY}>Join</button>
+        </form>
+        {joinErr && <Problem className="mt-3">{joinErr}</Problem>}
+      </Panel>
 
-      <h2 className="text-xl font-bold mb-4" style={{ color: PAPER, fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>YOUR GAMES</h2>
-      {err && <div className="mb-4 text-sm" role="alert" style={{ color: "#ff8a70" }}>{err}</div>}
-      {games === null && !err && <div className="text-sm" style={{ opacity: 0.7 }}>Loading your games…</div>}
-      {games && games.length === 0 && <div className="text-sm" style={{ opacity: 0.75 }}>Games you join will be listed here.</div>}
+      <h1 className="text-2xl" style={{ margin: 0, letterSpacing: 0, color: COLOR.ink }}>Your games</h1>
+      {err && <Problem className="">{err}</Problem>}
+      {games === null && !err && <div style={{ color: COLOR.muted }}>Loading your games…</div>}
+      {games && games.length === 0 && <div style={{ color: COLOR.muted }}>Games you join will be listed here.</div>}
       <div className="flex flex-col gap-3">
         {(games || []).map((g) => (
-          <div key={g.gameId} className="rounded p-4 flex items-center gap-3 flex-wrap" style={CARD}>
+          <article key={g.gameId} className="rounded-xl p-4 flex items-center gap-3 flex-wrap" style={CARD}>
             <div className="flex-1" style={{ minWidth: 200 }}>
               <div className="flex items-center gap-2 flex-wrap mb-1">
-                <span className="font-bold" style={{ fontFamily: BODY_HI }}>{g.title}</span>
+                <span style={{ fontSize: 16, fontWeight: 600 }}>{g.title}</span>
                 <StatusChip status={g.status} />
               </div>
-              <div className="text-xs" style={{ opacity: 0.7, fontFamily: MONO_FONT }}>
+              <div style={{ fontSize: 13, color: COLOR.muted }}>
                 {g.ownerName} · {g.scenarioTitle || BUILTIN_CHOICE.title} · {seatLabel(g.membership.delegation)} · joined {shortDate(g.membership.joinedAt)}
               </div>
             </div>
             {(g.status === "live" || g.status === "lobby") && (
-              <button onClick={() => openGame(g.gameId)} className="px-4 py-2 rounded font-bold text-sm" style={BTN_PRIMARY}>Enter</button>
+              <button onClick={() => openGame(g.gameId)} className={BTN} style={BTN_PRIMARY}>Enter</button>
             )}
-            {g.status === "paused" && <span className="text-sm" style={{ opacity: 0.75 }}>Your professor will resume it.</span>}
+            {g.status === "paused" && <span className="text-sm" style={{ color: COLOR.muted }}>Your professor will resume it.</span>}
             {g.status === "completed" && (
-              <button onClick={() => openGame(g.gameId)} className="px-4 py-2 rounded text-sm" style={BTN_SECONDARY}>View results</button>
+              <button onClick={() => openGame(g.gameId)} className={BTN} style={BTN_SECONDARY}>View results</button>
             )}
-          </div>
+          </article>
         ))}
       </div>
     </>
@@ -3742,19 +3806,19 @@ function DesignerSetting() {
     setOn(false);
   };
   return (
-    <details className="mt-10 pt-4 text-sm" style={{ borderTop: "1px solid #34393a" }}>
-      <summary className="cursor-pointer" style={{ opacity: 0.8 }}>Settings</summary>
-      <div className="mt-3 rounded p-4" style={CARD}>
-        <div className="font-bold mb-1" style={{ fontFamily: BODY_HI }}>Designer view {on ? "· on" : "· off"}</div>
-        <div className="text-xs mb-3" style={{ opacity: 0.7 }}>Shows scoring detail and authoring tools in the console, in this browser only.</div>
+    <details className="rounded-xl p-4 sm:p-5 text-sm" style={CARD}>
+      <summary className="cursor-pointer" style={{ fontWeight: 600 }}>Settings</summary>
+      <div className="mt-3">
+        <div className="mb-1" style={{ fontWeight: 600 }}>Designer view {on ? "· on" : "· off"}</div>
+        <div className="text-xs mb-3" style={{ color: COLOR.muted }}>Shows scoring detail and authoring tools in the console, in this browser only.</div>
         {on
-          ? <button onClick={disable} className="px-3 py-2 rounded text-sm" style={BTN_SECONDARY}>Turn off</button>
+          ? <button onClick={disable} className={BTN} style={BTN_SECONDARY}>Turn off</button>
           : <div className="flex gap-2 flex-wrap">
               <input type="password" value={key} onChange={(e) => setKey(e.target.value)} onKeyDown={(e) => e.key === "Enter" && enable()}
-                placeholder="Designer key" aria-label="Designer key" className="px-3 py-2 rounded" style={{ ...AUTH_INPUT, minWidth: 200 }} />
-              <button onClick={enable} className="px-3 py-2 rounded font-bold text-sm" style={BTN_PRIMARY}>Turn on</button>
+                placeholder="Designer key" aria-label="Designer key" className="rounded-lg px-3 py-2.5" style={{ ...DASH_INPUT, minWidth: 200 }} />
+              <button onClick={enable} className={BTN} style={BTN_PRIMARY}>Turn on</button>
             </div>}
-        {msg && <div className="mt-2 text-sm" role="alert" style={{ color: "#ff8a70" }}>{msg}</div>}
+        {msg && <Problem className="mt-2">{msg}</Problem>}
       </div>
     </details>
   );
@@ -3777,50 +3841,52 @@ function CartridgePreview({ pending, onSave, onEdit, onCancel, busy }) {
   const hard = findings.filter((f) => f.level === "hard");
   const advisory = findings.filter((f) => f.level === "advisory");
   return (
-    <div className="mb-4 p-3 rounded" style={{ border: `1px solid ${hard.length ? "#ff8a70" : GOLD}` }}>
-      <div className="text-xs mb-1" style={{ opacity: 0.7, fontFamily: MONO_FONT }}>{fileName}{replacing && <> · replaces “{replacing.title}”</>}</div>
-      {c.meta?.title && <div className="font-bold mb-1" style={{ fontFamily: BODY_HI }}>{c.meta.title}</div>}
+    <div className="mb-4 rounded-lg p-3" style={{ border: `1px solid ${hard.length ? COLOR.red : COLOR.gold}` }}>
+      <div className="text-xs mb-1" style={{ color: COLOR.muted, fontFamily: MONO_FONT }}>{fileName}{replacing && <> · replaces “{replacing.title}”</>}</div>
+      {c.meta?.title && <div className="mb-1" style={{ fontWeight: 600 }}>{c.meta.title}</div>}
       {!hard.length && <>
-        <div className="mb-2 text-xs" style={{ opacity: 0.8 }}>{summarize(c).text} · {c.meta.deadlineMinutes} min clock</div>
-        <ScoringNotice s={c} dark compact />
+        <div className="mb-2 text-xs" style={{ color: COLOR.muted }}>{summarize(c).text} · {c.meta.deadlineMinutes} min clock</div>
+        <ScoringNotice s={c} compact />
         <div className="mb-2">{c.delegations.map((d) => <span key={d.id} className="inline-block mr-3">{d.flag} {d.name}{d.mediator ? " (mediator)" : ""}</span>)}</div>
         <details className="mb-2 text-xs">
-          <summary className="cursor-pointer" style={{ opacity: 0.8 }}>Issues and injects</summary>
-          <div className="mt-2" style={{ opacity: 0.85 }}>
+          <summary className="cursor-pointer">Issues and injects</summary>
+          <div className="mt-2">
             <div className="mb-1"><b>Issues:</b> {c.issues.map((i) => i.short || i.label).join(" · ")}</div>
             <div><b>Injects:</b> {c.injects.length ? c.injects.map((j) => `${j.id} ${j.title}`).join(" · ") : "none"}</div>
           </div>
         </details>
       </>}
       {hard.length > 0 && (
-        <div className="mb-2" role="alert" style={{ color: "#ff8a70" }}>
-          <div className="font-bold mb-1">Fix {hard.length === 1 ? "this" : `these ${hard.length} problems`} in the file, then upload it again:</div>
+        <div className="mb-2" role="alert" style={{ color: COLOR.redText }}>
+          <div className="mb-1" style={{ fontWeight: 700 }}>Fix {hard.length === 1 ? "this" : `these ${hard.length} problems`} in the file, then upload it again:</div>
           <ul className="list-disc pl-5">{hard.slice(0, 12).map((f, i) => <li key={i}>{f.text}</li>)}</ul>
           {hard.length > 12 && <div>…and {hard.length - 12} more.</div>}
         </div>
       )}
       {advisory.length > 0 && (
         <details className="mb-2 text-xs">
-          <summary className="cursor-pointer" style={{ color: "#a07800" }}>{advisory.length} design note{advisory.length === 1 ? "" : "s"} (won't stop the game)</summary>
-          <ul className="list-disc pl-5 mt-1" style={{ opacity: 0.85 }}>{advisory.map((f, i) => <li key={i}>{f.text}</li>)}</ul>
+          <summary className="cursor-pointer" style={{ color: COLOR.goldText }}>{advisory.length} design note{advisory.length === 1 ? "" : "s"} (won't stop the game)</summary>
+          <ul className="list-disc pl-5 mt-1">{advisory.map((f, i) => <li key={i}>{f.text}</li>)}</ul>
         </details>
       )}
       <div className="flex gap-2 flex-wrap">
         {!hard.length && (
-          <button onClick={onSave} disabled={busy} aria-busy={busy ? "true" : "false"} className="px-3 py-2 rounded font-bold text-sm" style={BTN_PRIMARY}>
+          <button onClick={onSave} disabled={busy} aria-busy={busy ? "true" : "false"} className={BTN} style={BTN_PRIMARY}>
             {replacing ? "Replace in library" : "Save to library"}
           </button>
         )}
-        <button onClick={onEdit} disabled={busy} className="px-3 py-2 rounded text-sm" style={BTN_SECONDARY}>{hard.length ? "Fix in editor" : "Open in editor"}</button>
-        <button onClick={onCancel} disabled={busy} className="px-3 py-2 rounded text-sm" style={BTN_SECONDARY}>Cancel</button>
+        <button onClick={onEdit} disabled={busy} className={BTN} style={BTN_SECONDARY}>{hard.length ? "Fix in editor" : "Open in editor"}</button>
+        <button onClick={onCancel} disabled={busy} className={BTN} style={BTN_SECONDARY}>Cancel</button>
       </div>
     </div>
   );
 }
 
-const EDITOR_UI = { GOLD, PAPER, CARD, BTN_PRIMARY, BTN_SECONDARY, INPUT: AUTH_INPUT, MONO_FONT, HEAD_FONT, BODY_HI };
+/* The editor and the AI builder name their accent GOLD and their text PAPER;
+   on this light ground those are the dark gold and the ink. */
+const EDITOR_UI = { GOLD: COLOR.goldText, PAPER: COLOR.ink, CARD, BTN_PRIMARY, BTN_SECONDARY, INPUT: DASH_INPUT, MONO_FONT, HEAD_FONT, BODY_HI };
 
-function ScenarioLibrary({ me }) {
+function ScenarioLibrary({ me, onStartGame }) {
   const [list, setList] = useState(null);
   const [editing, setEditing] = useState(null); // { initial, replacing, fromChat? }
   const [chatting, setChatting] = useState(false); // AI builder, hands off to the editor
@@ -3842,7 +3908,7 @@ function ScenarioLibrary({ me }) {
     catch (e) { setErr(`${file.name}: ${e.message}`); }
   };
   const fileInput = (onFile, labelText, primary) => (
-    <label className="px-3 py-2 rounded text-sm cursor-pointer inline-block" style={primary ? { ...BTN_PRIMARY, fontWeight: 700 } : BTN_SECONDARY}>
+    <label className={primary ? `${BTN} cursor-pointer inline-block` : "cursor-pointer text-sm"} style={primary ? BTN_SECONDARY : TEXT_LINK}>
       {labelText}
       <input type="file" accept=".js,.json,application/json,text/javascript" className="hidden" style={{ display: "none" }}
         onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; onFile(f); }} />
@@ -3893,59 +3959,67 @@ function ScenarioLibrary({ me }) {
     setBusy("");
   };
 
+  const start = (next) => () => { setDone(""); setPending(null); next(); };
+  const link = (x, label, onClick) => (
+    <button onClick={onClick} disabled={busy === x.scenarioId} className="text-sm" style={TEXT_LINK}>{label}</button>
+  );
+  const home = !editing && !chatting;
   return (
-    <details className="mt-10 pt-4 text-sm" style={{ borderTop: "1px solid #34393a" }}>
-      <summary className="cursor-pointer" style={{ opacity: 0.8 }}>Scenarios (build with AI or upload)</summary>
-      <div className="mt-3 rounded p-4" style={CARD}>
-        {editing ? (
-          <ScenarioEditor key={editing.replacing?.scenarioId || "new"} initial={editing.initial} replacing={editing.replacing} ui={EDITOR_UI}
-            onSaved={saved} onCancel={() => setEditing(null)} />
-        ) : chatting ? (
-          /* The AI builder drafts the cartridge, then hands it to the editor —
-             it never saves on its own, so a professor reviews it first. */
-          <ScenarioChat ui={EDITOR_UI} onCancel={() => setChatting(false)}
-            onBuilt={(cartridge) => { setChatting(false); setDone(""); setPending(null); setEditing({ initial: cartridge, replacing: null, fromChat: true }); }} />
-        ) : <>
-        <div className="flex items-center gap-3 flex-wrap mb-3">
-          <button onClick={() => { setDone(""); setPending(null); setChatting(true); }}
-            className="px-3 py-2 rounded text-sm font-bold" style={BTN_PRIMARY}>Build with AI</button>
-          <button onClick={() => { setDone(""); setPending(null); setEditing({ initial: blankCartridge(SCENARIO), replacing: null }); }}
-            className="px-3 py-2 rounded text-sm" style={BTN_SECONDARY}>New scenario</button>
-          {fileInput((f) => pick(f), "Upload cartridge", false)}
-          <button onClick={() => downloadJson("template.json", normalizeCartridge(SCENARIO))} className="px-3 py-2 rounded text-sm" style={BTN_SECONDARY}>Download template</button>
-          <span className="text-xs" style={{ opacity: 0.7 }}>Describe your game and answer a few questions to have AI draft it, start from a blank one in the editor, or upload a .js cartridge (like islamabad_scenario.js) or .json. Every professor can use what you save.</span>
-        </div>
+    <Panel id="sec-scenarios" title="Scenario library" actions={home && (
+      <div className="flex flex-wrap gap-2">
+        <button onClick={start(() => setChatting(true))} className={BTN} style={BTN_PRIMARY}>Build with AI</button>
+        <button onClick={start(() => setEditing({ initial: blankCartridge(SCENARIO), replacing: null }))} className={BTN} style={BTN_SECONDARY}>New scenario</button>
+        {fileInput((f) => pick(f), "Upload cartridge", true)}
+      </div>
+    )}>
+      {editing ? (
+        <ScenarioEditor key={editing.replacing?.scenarioId || "new"} initial={editing.initial} replacing={editing.replacing} ui={EDITOR_UI}
+          onSaved={saved} onCancel={() => setEditing(null)} />
+      ) : chatting ? (
+        /* The AI builder drafts the cartridge, then hands it to the editor —
+           it never saves on its own, so a professor reviews it first. */
+        <ScenarioChat ui={EDITOR_UI} onCancel={() => setChatting(false)}
+          onBuilt={(cartridge) => { setChatting(false); setDone(""); setPending(null); setEditing({ initial: cartridge, replacing: null, fromChat: true }); }} />
+      ) : <>
         {pending && <CartridgePreview pending={pending} busy={busy === "save"} onSave={save} onCancel={() => setPending(null)}
           onEdit={() => { setEditing({ initial: pending.cartridge, replacing: pending.replacing }); setPending(null); }} />}
-        {done && <div className="mb-3 p-3 rounded" role="status" style={{ border: `1px solid ${GOLD}` }}>{done}</div>}
-        {err && <div className="mb-3 text-sm" role="alert" style={{ color: "#ff8a70" }}>{err}</div>}
-        {list === null && !err && <div style={{ opacity: 0.7 }}>Loading…</div>}
-        {list && list.length === 0 && <div style={{ opacity: 0.75 }}>No scenarios yet. Build or upload one to start games from it.</div>}
-        <div className="flex flex-col gap-3">
-          {(list || []).map((x) => {
-            const mine = x.ownerId === me.userId;
-            return (
-              <div key={x.scenarioId} className="flex items-center gap-2 flex-wrap">
-                <div className="flex-1" style={{ minWidth: 200 }}>
-                  <div className="font-bold" style={{ fontFamily: BODY_HI }}>{x.title}</div>
-                  <div className="text-xs" style={{ opacity: 0.7 }}>
-                    {x.summary?.mode && GAME_MODES[x.summary.mode] && <>{GAME_MODES[x.summary.mode].name}{GAME_MODES[x.summary.mode].implemented ? "" : " (not scored yet)"} · </>}
-                    {(x.summary?.delegations || []).map((d) => d.flag).join(" ")} {x.summary?.delegations?.length} delegations · {x.summary?.issues} issues · {x.summary?.injects} injects
-                    {" · "}{mine ? "uploaded by you" : `by ${x.ownerName}`} {shortDate(x.updatedAt)}
-                  </div>
+        {done && <div className="mb-3 rounded-lg p-3" role="status" style={{ background: COLOR.greenSoft, color: COLOR.greenText }}>{done}</div>}
+        {err && <Problem>{err}</Problem>}
+        {list === null && !err && <div style={{ color: COLOR.muted }}>Loading…</div>}
+        {list && list.length === 0 && <div style={{ color: COLOR.muted }}>No scenarios yet. Build or upload one to start games from it.</div>}
+        {(list || []).map((x) => {
+          const mine = x.ownerId === me.userId;
+          const mode = x.summary?.mode && GAME_MODES[x.summary.mode];
+          const scored = !mode || mode.implemented;
+          return (
+            <div key={x.scenarioId} className="flex items-center gap-x-4 gap-y-2 flex-wrap py-3" style={{ borderTop: `1px solid ${COLOR.line}` }}>
+              <div style={{ flex: "999 1 300px" }}>
+                <div style={{ fontWeight: 600, fontSize: 15 }}>{x.title}</div>
+                <div style={{ fontSize: 13, color: COLOR.muted }}>
+                  {(x.summary?.delegations || []).map((d) => d.flag).join(" ")} {x.summary?.delegations?.length} delegations · {x.summary?.issues} issues · {x.summary?.injects} injects
+                  {" · "}{mine ? "uploaded by you" : `by ${x.ownerName}`} {shortDate(x.updatedAt)}
                 </div>
-                {mine && <button onClick={() => openEditor(x, false)} disabled={busy === x.scenarioId} className="px-2 py-1 rounded text-xs" style={BTN_SECONDARY}>Edit</button>}
-                <button onClick={() => openEditor(x, true)} disabled={busy === x.scenarioId} className="px-2 py-1 rounded text-xs" style={BTN_SECONDARY}>Copy</button>
-                <button onClick={() => download(x)} disabled={busy === x.scenarioId} className="px-2 py-1 rounded text-xs" style={BTN_SECONDARY}>Download</button>
-                {mine && fileInput((f) => pick(f, x), "Replace", false)}
-                {mine && <button onClick={() => remove(x)} disabled={busy === x.scenarioId} className="px-2 py-1 rounded text-xs" style={BTN_SECONDARY}>Delete</button>}
               </div>
-            );
-          })}
+              <span className="rounded-full px-2.5 py-0.5 text-xs" style={{ fontWeight: 600, background: scored ? COLOR.greenSoft : COLOR.goldSoft, color: scored ? COLOR.greenText : COLOR.goldText }}>
+                {scored ? "Ready to play" : "Not scored yet"}
+              </span>
+              <div className="flex items-center gap-3 flex-wrap">
+                {mine && link(x, "Edit", () => openEditor(x, false))}
+                {link(x, "Copy", () => openEditor(x, true))}
+                {link(x, "Download", () => download(x))}
+                {mine && fileInput((f) => pick(f, x), "Replace", false)}
+                {mine && link(x, "Delete", () => remove(x))}
+                <button onClick={() => onStartGame(x.scenarioId)} className="rounded-lg px-3 py-1.5 text-sm" style={BTN_SECONDARY}>Start a game</button>
+              </div>
+            </div>
+          );
+        })}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-xs" style={{ borderTop: `1px solid ${COLOR.line}`, color: COLOR.muted }}>
+          <span>Uploads can be .js or .json. Every professor can use what you save.</span>
+          <button onClick={() => downloadJson("template.json", normalizeCartridge(SCENARIO))} className="text-xs" style={TEXT_LINK}>Download template</button>
         </div>
-        </>}
-      </div>
-    </details>
+      </>}
+    </Panel>
   );
 }
 
@@ -3953,7 +4027,7 @@ function ScenarioLibrary({ me }) {
    invite by email (they get a link to send) or remove an invited professor;
    professors from the deployment config are fixed. */
 const inviteUrl = (email) => `${location.origin}${location.pathname}#invite=${encodeURIComponent(email)}`;
-const PROF_STATUS = { active: "SIGNED IN", invited: "INVITED" };
+const PROF_STATUS = { active: "Signed in", invited: "Invited" };
 
 function ProfessorsPanel({ me }) {
   const [list, setList] = useState(null);
@@ -3996,87 +4070,76 @@ function ProfessorsPanel({ me }) {
   };
 
   return (
-    <details className="mt-10 pt-4 text-sm" style={{ borderTop: "1px solid #34393a" }}>
-      <summary className="cursor-pointer" style={{ opacity: 0.8 }}>Invite or manage professors</summary>
-      <div className="mt-3 rounded p-4" style={CARD}>
-        <form onSubmit={invite} className="mb-4">
-          <div className="text-xs pz-label mb-1" style={{ color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.08em" }}>INVITE A PROFESSOR</div>
-          <div className="flex gap-2 flex-wrap">
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="colleague@university.edu"
-              aria-label="New professor's email" className="flex-1 px-3 py-2 rounded" style={{ ...AUTH_INPUT, minWidth: 200 }} />
-            <button type="submit" disabled={busy === "invite"} aria-busy={busy === "invite" ? "true" : "false"}
-              className="px-3 py-2 rounded font-bold text-sm" style={BTN_PRIMARY}>Invite</button>
-          </div>
-        </form>
-        {sent && (
-          <div className="mb-4 p-3 rounded" role="status" style={{ border: `1px solid ${GOLD}` }}>
-            <div className="mb-2">
-              <b>{sent.email}</b> can now sign in as a professor. {sent.copied ? "The invite link is copied: " : "Send them this link: "}
-              paste it into an email to them.
-            </div>
-            <div className="flex gap-2 flex-wrap items-center">
-              <input readOnly value={sent.url} onFocus={(e) => e.target.select()} aria-label="Invite link"
-                className="flex-1 px-2 py-1 rounded text-xs" style={{ ...AUTH_INPUT, fontFamily: MONO_FONT, minWidth: 200 }} />
-              <button onClick={async () => setSent({ ...sent, copied: await copy(sent.url) })} className="px-3 py-1 rounded text-sm" style={BTN_SECONDARY}>
-                {sent.copied ? "Copied" : "Copy link"}
-              </button>
-            </div>
-            <div className="mt-2 text-xs" style={{ opacity: 0.7 }}>If they already have a student account, they need to sign out and back in.</div>
-          </div>
-        )}
-        {err && <div className="mb-3 text-sm" role="alert" style={{ color: "#ff8a70" }}>{err}</div>}
-        {list === null && !err && <div style={{ opacity: 0.7 }}>Loading…</div>}
-        <div className="flex flex-col gap-2">
-          {(list || []).map((p) => (
-            <div key={p.email} className="flex items-center gap-2 flex-wrap">
-              <span className="flex-1" style={{ minWidth: 180, wordBreak: "break-all" }}>
-                {p.email}
-                {p.invitedByName && <span className="text-xs" style={{ opacity: 0.6 }}> · invited by {p.invitedByName} {shortDate(p.invitedAt)}</span>}
-              </span>
-              <span className="text-xs px-2 py-1 rounded font-bold" style={{ border: "1px solid #5a6061", fontFamily: MONO_FONT }}>
-                {p.root ? "ADMIN" : PROF_STATUS[p.status] || p.status.toUpperCase()}
-              </span>
-              {!p.root && p.email !== (me.email || "").toLowerCase() && (
-                <button onClick={() => remove(p)} disabled={busy === p.email} aria-busy={busy === p.email ? "true" : "false"}
-                  className="px-2 py-1 rounded text-xs" style={BTN_SECONDARY}>Remove</button>
-              )}
-            </div>
-          ))}
+    <Panel id="sec-professors" title="Professors">
+      <form onSubmit={invite} className="mb-4">
+        <div className="mb-1.5" style={{ fontSize: 13, fontWeight: 600 }}>Invite a professor</div>
+        <div className="flex gap-2 flex-wrap">
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="colleague@university.edu"
+            aria-label="New professor's email" className="flex-1 rounded-lg px-3 py-2.5" style={{ ...DASH_INPUT, minWidth: 200 }} />
+          <button type="submit" disabled={busy === "invite"} aria-busy={busy === "invite" ? "true" : "false"} className={BTN} style={BTN_PRIMARY}>Invite</button>
         </div>
-      </div>
-    </details>
+      </form>
+      {sent && (
+        <div className="mb-4 rounded-lg p-3" role="status" style={{ background: COLOR.goldSoft }}>
+          <div className="mb-2">
+            <b>{sent.email}</b> can now sign in as a professor. {sent.copied ? "The invite link is copied: " : "Send them this link: "}
+            paste it into an email to them.
+          </div>
+          <div className="flex gap-2 flex-wrap items-center">
+            <input readOnly value={sent.url} onFocus={(e) => e.target.select()} aria-label="Invite link"
+              className="flex-1 rounded-lg px-2 py-1.5 text-xs" style={{ ...DASH_INPUT, fontFamily: MONO_FONT, minWidth: 200 }} />
+            <button onClick={async () => setSent({ ...sent, copied: await copy(sent.url) })} className={BTN} style={BTN_SECONDARY}>
+              {sent.copied ? "Copied" : "Copy link"}
+            </button>
+          </div>
+          <div className="mt-2 text-xs" style={{ color: COLOR.goldText }}>If they already have a student account, they need to sign out and back in.</div>
+        </div>
+      )}
+      {err && <Problem>{err}</Problem>}
+      {list === null && !err && <div style={{ color: COLOR.muted }}>Loading…</div>}
+      {(list || []).map((p) => (
+        <div key={p.email} className="flex items-center gap-3 flex-wrap py-2.5" style={{ borderTop: `1px solid ${COLOR.line}` }}>
+          <span className="flex-1" style={{ minWidth: 180, wordBreak: "break-all" }}>
+            {p.email}
+            {p.invitedByName && <span className="text-xs" style={{ color: COLOR.muted }}> · invited by {p.invitedByName} {shortDate(p.invitedAt)}</span>}
+          </span>
+          <span className="rounded-full px-2.5 py-0.5 text-xs" style={{ background: COLOR.line, fontWeight: 600 }}>
+            {p.root ? "Admin" : PROF_STATUS[p.status] || p.status}
+          </span>
+          {!p.root && p.email !== (me.email || "").toLowerCase() && (
+            <button onClick={() => remove(p)} disabled={busy === p.email} aria-busy={busy === p.email ? "true" : "false"}
+              className="text-sm" style={TEXT_LINK}>Remove</button>
+          )}
+        </div>
+      ))}
+    </Panel>
   );
 }
 
 /* Signed-in landing page: the professor or student dashboard. */
+const PROF_SECTIONS = [["sec-games", "Games"], ["sec-scenarios", "Scenarios"], ["sec-professors", "Professors"]];
 function AccountHome({ user, notice, onDismiss }) {
   const prof = user.role === "professor";
   useEffect(() => { if (prof) takeJoinWord(); }, [prof]); // only students join by word
+  const sections = prof ? PROF_SECTIONS : [];
+  const [active, jump] = useScrollSpy(sections.map(([id]) => id));
+  const [newGame, setNewGame] = useState(null);
+  const startGame = (scenarioId) => { setNewGame({ scenarioId }); jump("sec-games"); };
   return (
-    <div className="min-h-screen p-6" style={{ background: DEEP, color: PAPER, fontFamily: BODY_FONT, textAlign: "left" }}>
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center justify-between flex-wrap gap-3 mb-3">
-          <Wordmark light h="28px" />
-          <div className="flex items-center gap-3 text-sm flex-wrap">
-            <span style={{ fontFamily: BODY_HI }}>{user.name}</span>
-            <span className="text-xs px-2 py-1 rounded font-bold" style={{ background: prof ? GOLD : CHARCOAL, color: prof ? DEEP : PAPER, fontFamily: MONO_FONT }}>
-              {prof ? "PROFESSOR" : "STUDENT"}
-            </span>
-            <button onClick={signOut} style={AUTH_LINK}>Sign out</button>
-          </div>
-        </div>
-        <GoldRule />
+    <div className="ac min-h-screen" style={{ background: COLOR.paper, color: COLOR.ink, fontFamily: BODY_FONT, fontSize: 14, lineHeight: 1.5, textAlign: "left", colorScheme: "light" }}>
+      <AppHeader name={user.name} role={prof ? "Professor" : "Student"} onSignOut={signOut} sections={sections} active={active} onSection={jump} />
+      <main className="mx-auto flex flex-col gap-6 px-4 md:px-8 py-7" style={{ maxWidth: "72rem" }}>
         {notice && (
-          <div className="mt-6 p-3 rounded flex items-start gap-3 text-sm" role="status" style={{ background: CHARCOAL, border: `1px solid ${GOLD}` }}>
+          <div className="rounded-lg p-3 flex items-start gap-3" role="status" style={{ background: COLOR.goldSoft, color: COLOR.goldText }}>
             <span className="flex-1">{notice}</span>
-            <button onClick={onDismiss} aria-label="Dismiss" style={{ ...AUTH_LINK, textDecoration: "none" }}>✕</button>
+            <button onClick={onDismiss} aria-label="Dismiss" style={{ background: "none", padding: 0, color: COLOR.goldText }}>✕</button>
           </div>
         )}
-        {prof ? <ProfessorGames /> : <StudentGames />}
-        {prof && <ScenarioLibrary me={user} />}
+        {prof ? <ProfessorGames newGame={newGame} setNewGame={setNewGame} /> : <StudentGames />}
+        {prof && <ScenarioLibrary me={user} onStartGame={startGame} />}
         {prof && <ProfessorsPanel me={user} />}
         {prof && DESIGNER_HASH && <DesignerSetting />}
-      </div>
+      </main>
     </div>
   );
 }
