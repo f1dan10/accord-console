@@ -3488,12 +3488,6 @@ function TeamView({ team, sh, observer }) {
   );
 }
 
-/* ================= GATE ================= */
-/* Inputs and text links on the signed-in dashboard. Sign-in is in Login.jsx. */
-const AUTH_INPUT = { background: CHARCOAL, color: PAPER, border: "1px solid #4a4f50", fontFamily: BODY_HI };
-const AUTH_LINK = { color: GOLD, fontFamily: BODY_HI, background: "none", border: 0, padding: 0, cursor: "pointer", textDecoration: "underline" };
-
-
 /* ============ PROFESSOR DASHBOARD ============
    The professor's games with their status, New game, and the buttons that open
    one (?game=<id>, see GameEntry). Starting or resuming flips the game to live
@@ -4265,16 +4259,78 @@ function GameRoom({ kind, team, observer, game, onExit }) {
   return <TeamView team={team} sh={sh} observer={!!observer} />;
 }
 
+/* A full page for when there is no game screen to show yet. */
+function GamePage({ children, onLeave }) {
+  return (
+    <main className="ac min-h-screen flex flex-col items-center justify-center gap-6 px-4 py-8"
+      style={{ background: COLOR.paper, color: COLOR.ink, fontFamily: BODY_FONT, fontSize: 15, lineHeight: 1.5, textAlign: "left", colorScheme: "light" }}>
+      <div className="flex items-center gap-3"><Wordmark h="40px" /><span style={{ color: COLOR.muted, fontSize: 17 }}>accord</span></div>
+      <div className="w-full flex flex-col gap-4" style={{ maxWidth: 480 }}>
+        {children}
+        {onLeave && <button onClick={onLeave} className="self-center text-sm" style={TEXT_LINK}>Back to your games</button>}
+      </div>
+    </main>
+  );
+}
+
 function GameMessage({ title, message, onLeave }) {
   return (
-    <div className="min-h-screen flex items-center justify-center p-6" style={{ background: DEEP, fontFamily: BODY_FONT }}>
-      <div className="w-full max-w-sm text-center" style={{ color: PAPER }}>
-        <div className="mb-6"><Wordmark light h="36px" /></div>
-        {title && <h1 className="text-lg font-bold mb-3" style={{ color: PAPER, fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>{title.toUpperCase()}</h1>}
-        <div className="text-sm mb-6" style={{ opacity: 0.85 }}>{message}</div>
-        {onLeave && <button onClick={onLeave} className="text-sm" style={AUTH_LINK}>Back to your account</button>}
+    <GamePage onLeave={onLeave}>
+      <div className="rounded-xl p-6 text-center" role="status" style={{ ...CARD, borderTop: `4px solid ${COLOR.gold}` }}>
+        {title && <h1 className="text-xl" style={{ margin: "0 0 8px", letterSpacing: 0, color: COLOR.ink }}>{title}</h1>}
+        <div>{message}</div>
       </div>
-    </div>
+    </GamePage>
+  );
+}
+
+/* A student who has joined but has no delegation yet. GameEntry keeps checking,
+   and swaps this for their screen as soon as the professor seats them. */
+const WAIT_STEPS = [
+  ["done", "You joined the game", null],
+  ["now", "Wait for your professor to give you a delegation", "Keep this page open. Your screen opens by itself."],
+  ["next", "Read your delegation's position, then negotiate", null],
+];
+const HOW_TO_PLAY = [
+  "Your delegation has private priorities. Only you see how much each deal is worth to you.",
+  "Table a draft proposal, or endorse another delegation's. A draft is adopted when every delegation endorses it.",
+  "When a press window opens, file a public statement from your ministry. It changes your credibility.",
+  "Watch the clock. If it runs out with no adopted deal, nobody scores.",
+];
+function WaitingRoom({ game, onLeave }) {
+  return (
+    <GamePage onLeave={onLeave}>
+      <section className="rounded-xl p-6" style={{ ...CARD, borderTop: `4px solid ${COLOR.gold}` }}>
+        <div style={{ fontSize: 13, color: COLOR.muted }}>{game.title}</div>
+        <h1 className="text-2xl" style={{ margin: "2px 0 16px", letterSpacing: 0, color: COLOR.ink }}>You're in</h1>
+        <ol className="flex flex-col gap-3 list-none p-0 m-0">
+          {WAIT_STEPS.map(([state, text, hint], i) => (
+            <li key={text} className="flex gap-3" aria-current={state === "now" ? "step" : undefined}>
+              <span aria-hidden="true" className="shrink-0 flex items-center justify-center rounded-full" style={{
+                width: 28, height: 28, fontFamily: MONO_FONT, fontWeight: 700, fontSize: 13,
+                background: state === "done" ? COLOR.green : state === "now" ? COLOR.gold : "transparent",
+                color: state === "done" ? "#fff" : COLOR.ink,
+                border: state === "next" ? `2px solid ${COLOR.field}` : "none",
+              }}>{state === "done" ? "✓" : i + 1}</span>
+              <span style={{ paddingTop: 2 }}>
+                <span style={{ fontWeight: state === "now" ? 700 : 500 }}>{text}</span>
+                {hint && <span className="block text-sm" style={{ color: COLOR.muted }}>{hint}</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 text-sm flex items-center gap-2" role="status" style={{ color: COLOR.goldText }}>
+          <span aria-hidden="true" className="inline-block rounded-full animate-pulse" style={{ width: 8, height: 8, background: COLOR.gold }} />
+          Waiting for your delegation…
+        </div>
+      </section>
+      <section className="rounded-xl p-6 text-sm" style={CARD}>
+        <h2 style={{ ...H2, marginBottom: 8 }}>While you wait: how the game works</h2>
+        <ul className="list-disc pl-5 flex flex-col gap-1.5 m-0">
+          {HOW_TO_PLAY.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+      </section>
+    </GamePage>
   );
 }
 
@@ -4325,7 +4381,8 @@ function GameEntry({ gameId, view, onLeave }) {
           // Students keep following their seat: reassigned, made observer, or unassigned.
           if (!owner) timer = setTimeout(load, 10000);
         } else {
-          setState({ phase: "wait", message: wait, game });
+          const unseated = !membership.delegation && game.status !== "paused" && game.status !== "completed";
+          setState({ phase: "wait", message: wait, game, unseated });
           timer = setTimeout(load, 5000);
         }
       } catch (e) {
@@ -4344,7 +4401,11 @@ function GameEntry({ gameId, view, onLeave }) {
 
   if (state.phase === "loading") return <GameMessage message="Opening the game…" />;
   if (state.phase === "error") return <GameMessage title="Can't open this game" message={state.message} onLeave={onLeave} />;
-  if (state.phase === "wait") return <GameMessage title={state.game.title} message={state.message} onLeave={onLeave} />;
+  if (state.phase === "wait") {
+    return state.unseated
+      ? <WaitingRoom game={state.game} onLeave={onLeave} />
+      : <GameMessage title={state.game.title} message={state.message} onLeave={onLeave} />;
+  }
   return <GameRoom key={`${gameId}:${state.room.kind}:${state.room.team || ""}:${state.room.observer ? "ro" : "rw"}`} {...state.room} game={state.game} onExit={onLeave} />;
 }
 
