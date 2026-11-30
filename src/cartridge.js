@@ -517,20 +517,18 @@ export function blankCartridge(template) {
   return s;
 }
 
-/* ---- guided setup ----
-   The questionnaire in ScenarioWizard.jsx collects plain answers; these turn
-   them into a cartridge. Kept here, beside the other builders, so the UI holds
-   no cartridge-shaping logic and this stays testable on its own. */
+/* ---- AI builder ----
+   The chat in ScenarioChat.jsx asks the model for a "spec": the content of a
+   scenario as plain lists, with no ids or matrix. This turns a spec into a
+   cartridge, so everything that must stay consistent (ids, rankings, red
+   lines, moods, inject references) is built here rather than by the model. */
 
-/* An issue's options, one per line, blanks dropped. */
-export function optionLines(text) {
-  return String(text || "").split("\n").map((o) => o.trim()).filter(Boolean);
-}
+export const POSTURES = ["Reassure", "Pressure", "Defend", "Condemn", "Signal flexibility"];
 
-/* A delegation or issue id derived from what the professor typed. Ids are
-   referenced by the matrix, priorities and red lines, so they must match the
-   API's rule; the fallback keeps a cartridge valid when a name is punctuation
-   only or in a non-Latin script. */
+/* A delegation or issue id derived from a name. Ids are referenced by the
+   matrix, priorities and red lines, so they must match the API's rule; the
+   fallback keeps a cartridge valid when a name is punctuation only or in a
+   non-Latin script. */
 function slugify(name, fallback, taken) {
   const base = String(name || "").trim().replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
   let id = DELEGATION_RE.test(base) && base.toLowerCase() !== "observer" ? base : fallback;
@@ -540,67 +538,151 @@ function slugify(name, fallback, taken) {
   return id;
 }
 
-/* Answers in, cartridge out. Anything the wizard doesn't ask about is left to
-   editableCartridge, which fills the engine's defaults (postures, press
-   windows, a neutral mood).
+const listOf = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
+const textOf = (v, fallback = "") => String(v ?? "").trim() || fallback;
+const numberIn = (v, min, max, fallback) => {
+  const n = Number(v);
+  return v !== null && v !== "" && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+const optionIndexes = (v, n) => [...new Set(Array.isArray(v) ? v : [])].filter((i) => Number.isInteger(i) && i >= 0 && i < n);
 
-   Rankings are deliberately NOT asked for: that is one question per
-   delegation per issue per option, and the editor's Rankings grid is the
-   right place for it. Every delegation starts ranking the options in listed
-   order — structurally valid, and deliberately uninteresting, so the review
-   step and the editor's design notes both point at it. */
-export function cartridgeFromAnswers(a) {
+/* What cartridgeFromSpec would have to guess at. Sent back to the model with
+   the cartridge checks so it can fix its own draft. */
+export function specProblems(spec) {
+  const problems = [];
+  const issues = listOf(spec?.issues);
+  const dels = listOf(spec?.delegations);
+  if (dels.length < 2) problems.push("There must be at least two delegations.");
+  if (!issues.length) problems.push("There must be at least one issue.");
+  for (const iss of issues) {
+    if (listOf(iss.options).length < 2) problems.push(`Issue "${iss.key}" needs at least two options.`);
+  }
+  for (const d of dels) {
+    for (const iss of issues) {
+      const n = listOf(iss.options).length;
+      const r = listOf(d.rankings).find((x) => x.issue === iss.key);
+      const order = optionIndexes(r?.order, n);
+      if (!r || order.length !== n || r.order.length !== n) {
+        problems.push(`${d.name}: the ranking for issue "${iss.key}" must list each option index 0 to ${n - 1} exactly once.`);
+      }
+    }
+  }
+  return problems;
+}
+
+export function cartridgeFromSpec(spec) {
+  if (!isObj(spec)) throw new CartridgeError("The draft was empty.");
+  const title = textOf(spec.title, "New scenario");
+  const minutes = Math.round(numberIn(spec.minutes, 5, 300, 60));
+
+  const issTaken = new Set();
+  const issueIdByKey = new Map();
+  const issues = listOf(spec.issues).map((iss, i) => {
+    const label = textOf(iss.label, `Issue ${i + 1}`);
+    const id = slugify(iss.key || label, `issue${i + 1}`, issTaken);
+    issueIdByKey.set(iss.key, id);
+    const options = listOf(iss.options).map((o, k) => textOf(o.text, `Option ${k + 1}`));
+    const pillOptions = listOf(iss.options).map((o, k) => {
+      const short = textOf(o.short, options[k]);
+      return short.length > 14 ? `${short.slice(0, 13)}…` : short;
+    });
+    return { id, label: label.toUpperCase(), short: label, type: "ranked", options, pillOptions };
+  });
+  const issueById = new Map(issues.map((i) => [i.id, i]));
+
   const delTaken = new Set();
-  const delegations = (a.delegations || []).map((d, i) => {
+  const matrix = {};
+  const delegations = listOf(spec.delegations).map((d, i) => {
     const id = slugify(d.name, `Delegation${i + 1}`, delTaken);
-    const name = String(d.name || "").trim() || id;
+    const name = textOf(d.name, id);
+    const ministry = textOf(d.ministryTitle, "Foreign Ministry");
+    /* matrix[delegation][issue][option] is that option's rank, 1 = best. The
+       spec lists options best first; anything it left out ranks after, in
+       listed order, so the cartridge is always well formed. */
+    matrix[id] = {};
+    for (const [key, issueId] of issueIdByKey) {
+      const n = issueById.get(issueId).options.length;
+      const given = optionIndexes(listOf(d.rankings).find((r) => r.issue === key)?.order, n);
+      const order = [...given, ...Array.from({ length: n }, (_, k) => k).filter((k) => !given.includes(k))];
+      matrix[id][issueId] = Array.from({ length: n }, (_, k) => order.indexOf(k) + 1);
+    }
+    const redLines = {};
+    for (const line of listOf(d.redLines)) {
+      const issueId = issueIdByKey.get(line.issue);
+      if (!issueId) continue;
+      const n = issueById.get(issueId).options.length;
+      const refused = optionIndexes(line.options, n);
+      // Refusing every option would make any deal impossible.
+      if (refused.length && refused.length < n) redLines[issueId] = refused;
+    }
     return {
       id,
       name,
-      flag: String(d.flag || "").trim() || "🏳️",
+      flag: textOf(d.flag, "🏳️"),
       mediator: !!d.mediator,
       ministry: {
-        wire: `${name.toUpperCase()} — FOREIGN MINISTRY`,
-        title: "Foreign Ministry",
-        speaker: `The Foreign Ministry of ${name}`,
+        wire: `${name} — ${ministry}`.toUpperCase(),
+        title: ministry,
+        speaker: textOf(d.speaker, `The ${ministry} of ${name}`),
       },
-      priority: null,
-      noDealPct: 30,
-      redLines: {},
-      domestic: { label: `${name} public`, dispatch: "", moods: {} },
+      priority: issueIdByKey.get(d.priority) || null,
+      noDealPct: Math.round(numberIn(d.noDealPct, 0, 100, 30)),
+      redLines,
+      domestic: { label: textOf(d.audience, `${name} public`), dispatch: textOf(d.audienceDispatch), moods: {} },
     };
   });
 
-  const issTaken = new Set();
-  const issues = (a.issues || []).map((iss, i) => {
-    const label = String(iss.label || "").trim() || `Issue ${i + 1}`;
-    const options = optionLines(iss.options);
-    return {
-      id: slugify(iss.label, `issue${i + 1}`, issTaken),
-      label: label.toUpperCase(),
-      short: label,
-      type: "ranked",
-      options,
-      pillOptions: options.map((o) => (o.length > 14 ? `${o.slice(0, 13)}…` : o)),
+  const moodKey = (name) => textOf(name).toUpperCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 30);
+  const moods = {};
+  for (const m of listOf(spec.moods)) {
+    const key = moodKey(m.name);
+    if (!key) continue;
+    const postures = (v) => (Array.isArray(v) ? v.filter((p) => POSTURES.includes(p)) : []);
+    moods[key] = {
+      dispatch: textOf(m.dispatch),
+      we: numberIn(m.we, 0, 3, 1), wl: numberIn(m.wl, 0, 3, 1), wp: numberIn(m.wp, 0, 3, 1),
+      favored: postures(m.favored), penalized: postures(m.penalized),
     };
-  });
-
-  const matrix = {};
-  for (const d of delegations) {
-    matrix[d.id] = {};
-    for (const iss of issues) matrix[d.id][iss.id] = iss.options.map((_, k) => k + 1);
   }
+  if (!Object.keys(moods).length) {
+    moods.NEUTRAL = { dispatch: "Public attention is steady.", we: 1, wl: 1, wp: 1, favored: [], penalized: [] };
+  }
+  const defaultMood = moods[moodKey(spec.defaultMood)] ? moodKey(spec.defaultMood) : Object.keys(moods)[0];
 
-  const title = String(a.title || "").trim() || "NEW SCENARIO";
+  /* The schedule points at injects by position, so ids are assigned first and
+     an inject without a headline or body drops out along with its slot. */
+  const injectIdAt = new Map();
+  const injects = [];
+  (Array.isArray(spec.injects) ? spec.injects : []).forEach((j, n) => {
+    if (!isObj(j) || !textOf(j.title) || !textOf(j.body)) return;
+    const id = `W${injects.length + 1}`;
+    injectIdAt.set(n, id);
+    const mood = moods[moodKey(j.mood)] ? moodKey(j.mood) : null;
+    injects.push({
+      id, tag: textOf(j.tag, "WIRE"), title: textOf(j.title), body: textOf(j.body), reaction: textOf(j.reaction),
+      ...(mood && { mood }),
+    });
+  });
+
+  const items = [];
+  for (const it of listOf(spec.schedule)) {
+    const at = Math.round(numberIn(it.at, 0, minutes, -1));
+    if (at < 0) continue;
+    if (it.kind === "inject" && injectIdAt.has(it.inject)) items.push({ at, inject: injectIdAt.get(it.inject) });
+    else if (it.kind === "window") items.push({ at, window: true });
+    else if ((it.kind === "announce" || it.kind === "note") && textOf(it.text)) items.push({ at, [it.kind]: textOf(it.text) });
+  }
+  const scheduledWindows = items.filter((it) => it.window).length;
+
   return editableCartridge({
-    mode: a.mode,
+    mode: "accord",
     meta: {
-      id: String(a.metaId || "").trim() || `sc${Date.now().toString(36).slice(-6)}`,
+      id: `sc${Date.now().toString(36).slice(-6)}`,
       title: title.toUpperCase(),
       gateTagline: title.toUpperCase(),
       projectorSubtitle: title.toUpperCase(),
       clockLabel: "TIME TO CLOSE",
-      deadlineMinutes: Number(a.minutes) || 60,
+      deadlineMinutes: minutes,
       adoptedBanner: "✦ AGREEMENT ADOPTED ✦",
       collapseBanner: "✦ NO AGREEMENT ✦",
       collapseNote: "The session closed without an agreement.",
@@ -610,11 +692,14 @@ export function cartridgeFromAnswers(a) {
     matrix,
     publicDiplomacy: {
       enabled: true,
-      scoringContext: String(a.context || "").trim() || title.toLowerCase(),
-      moods: { NEUTRAL: { dispatch: "Public attention is steady.", we: 1, wl: 1, wp: 1, favored: [], penalized: [] } },
-      defaultMood: "NEUTRAL",
+      scoringContext: textOf(spec.context, title.toLowerCase()),
+      postures: [...POSTURES],
+      windows: { total: scheduledWindows || 2, minutes: Math.round(numberIn(spec.windowMinutes, 1, 30, 6)), missedPenalty: 4 },
+      moods,
+      defaultMood,
     },
-    injects: [],
+    injects,
+    ...(items.length && { schedule: { autoByDefault: true, items } }),
     mechanics: { amendmentPolicy: "reconfirm", injectAckRequired: true, maxLiveDrafts: 4, redLineMode: "hard" },
   });
 }

@@ -1,12 +1,20 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Accord Console backend - Claude proxy (Bedrock), accounts (Cognito) and game storage (DynamoDB)
+Description: Accord Console backend - Claude proxy and scenario builder (Bedrock), accounts (Cognito) and game storage (DynamoDB)
 
 Parameters:
   ModelId:
     Type: String
     Default: global.anthropic.claude-sonnet-4-6
     Description: Bedrock model / inference profile used for statement grading and AI seats
+  ScenarioModelId:
+    Type: String
+    Default: global.anthropic.claude-opus-5-5
+    Description: Bedrock inference profile used by the AI scenario builder
+  ScenarioFallbackModelId:
+    Type: String
+    Default: global.anthropic.claude-opus-4-8
+    Description: Model that retries a builder request the first one declines (empty to disable)
   AllowedOrigin:
     Type: String
     Default: "*"
@@ -44,6 +52,10 @@ Resources:
         "POST /ai":
           ThrottlingBurstLimit: 20
           ThrottlingRateLimit: 10
+        # Each builder job is a long model call; api.mjs also caps them per day.
+        "POST /builder/jobs":
+          ThrottlingBurstLimit: 10
+          ThrottlingRateLimit: 5
       # Opt-in per route (Auth: Authorizer: CognitoJwt). Every route opts in.
       Auth:
         Authorizers:
@@ -371,6 +383,76 @@ Resources:
             # to anyone who finds the URL, billed to this account's Bedrock.
             Auth:
               Authorizer: CognitoJwt
+
+  # AI scenario builder (backend/builder): the API starts a job, the worker
+  # calls Claude, the browser polls. Jobs and daily counts expire after a day.
+  BuilderJobsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  BuilderApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: builder/
+      Handler: index.api
+      Timeout: 10
+      Environment:
+        Variables:
+          JOBS_TABLE: !Ref BuilderJobsTable
+          WORKER_FUNCTION: !Ref BuilderWorkerFunction
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref BuilderJobsTable }
+        - LambdaInvokePolicy: { FunctionName: !Ref BuilderWorkerFunction }
+      Events:
+        StartJob:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /builder/jobs
+            Method: POST
+            Auth:
+              Authorizer: CognitoJwt
+        GetJob:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /builder/jobs/{jobId}
+            Method: GET
+            Auth:
+              Authorizer: CognitoJwt
+
+  BuilderWorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: builder/
+      Handler: index.worker
+      Timeout: 600
+      MemorySize: 512
+      # A retry would pay for the same model call twice.
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0
+      Environment:
+        Variables:
+          JOBS_TABLE: !Ref BuilderJobsTable
+          MODEL_ID: !Ref ScenarioModelId
+          FALLBACK_MODEL_ID: !Ref ScenarioFallbackModelId
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref BuilderJobsTable }
+        - Statement:
+            - Effect: Allow
+              # The draft is streamed, which is its own action.
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
+              Resource:
+                - arn:aws:bedrock:*::foundation-model/anthropic.*
+                - !Sub arn:aws:bedrock:*:${AWS::AccountId}:inference-profile/*
 
   # Static frontend: private bucket, served only through CloudFront (OAC).
   SiteBucket:
