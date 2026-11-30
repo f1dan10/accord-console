@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { normalizeCartridge } from "./cartridge.js";
 import {
   loadEngine, scoreTerms, dealPct, blendedPct, crossedRedLines, noDealPct, maxScoreFor,
-  noDealScore, idealTerms, aiValue, aiReserve, aiDecide, remainingOf, endorserList, pendingList, leadingProposal,
+  noDealScore, asSubject, idealTerms, aiValue, aiReserve, aiDecide, remainingOf, endorserList, pendingList, leadingProposal,
   AI_DEFAULTS, MAX_LIVE_DRAFTS,
 } from "./engine.js";
 
@@ -220,4 +220,11 @@ test("a collapse scores the no-deal value plus credibility", () => {
   assert.equal(noDealScore("A", 50), 74); // 0.8 × 80 + 0.2 × 50
   assert.equal(noDealScore("B", 100), 20);
   assert.equal(noDealScore("B"), 10); // no credibility yet: the starting value
+});
+
+test("subjects stored as plain text become objects", () => {
+  assert.deepEqual(asSubject("SITUATION"), { type: "general" });
+  assert.deepEqual(asSubject("B"), { type: "team", team: "B" });
+  const prop = { type: "prop", id: "p", stance: "for" };
+  assert.equal(asSubject(prop), prop);
 });

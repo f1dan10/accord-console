@@ -7,7 +7,7 @@ import {
   S, loadEngine, TEAMS, N_TEAMS, DELEG, MEDIATORS, MATRIX, ISSUES, PRIORITY_W, MAX_SCORE,
   RED_LINE_MODE, TERM_FIELDS, EMPTY_TERMS, DEAL_W_PCT, CRED_W_PCT, MAX_LIVE_DRAFTS, AI_CFG, AI_DEFAULTS,
   issueWeight, issueWeightFor, maxScoreFor, noDealPct, noDealScore, crossedRedLines, complete, shortLabel,
-  scoreTerms, dealPct, blendedPct, nameOf,
+  scoreTerms, dealPct, blendedPct, nameOf, asSubject,
   remainingOf, endorserList, pendingList, leadingProposal,
   AI_CAPS_ALL, aiCapsFor, idealTerms, aiValue, aiReserve, concessionCost, composeAiDraft, worstIssueFor, aiDecide,
 } from "./engine.js";
@@ -2022,7 +2022,7 @@ function Facilitator({ sh, game, onExit }) {
   const subFile = () => act(`file as ${nameOf(subTeam)}`, async () => {
     if (!pub.window.open) throw Object.assign(new Error("w"), { friendly: "No press window is open." });
     if (subText.trim().length < 20) throw Object.assign(new Error("s"), { friendly: "Statement needs at least 20 characters." });
-    await opFileCommunique(subTeam, { posture: subPosture, subject: subSubject, subjectLabel: subSubject === "SITUATION" ? "the situation" : nameOf(subSubject), text: subText.trim().slice(0, 400), moodKey: pub.mood });
+    await opFileCommunique(subTeam, { posture: subPosture, subject: asSubject(subSubject), subjectLabel: subSubject === "SITUATION" ? "the situation" : `the ${nameOf(subSubject)} delegation`, text: subText.trim().slice(0, 400), moodKey: pub.mood });
     await gmLog(`GM filed a communiqué on behalf of ${nameOf(subTeam)} (window ${pub.window.n})`);
     setSubText("");
   });
@@ -3439,7 +3439,7 @@ function TeamView({ team, sh, observer }) {
                 <section className="rounded-xl p-4" style={{ background: COLOR.goldSoft }}>
                   <div className="text-sm" style={{ fontWeight: 700 }}>The press read is in. You have {revisionLeft}s to decide whether to revise; once you start, you have until the window closes.</div>
                   <div className="text-sm mt-1">{revisable.read}</div>
-                  <button onClick={() => { setRevising(revisable.id); setCommText(revisable.text); setPosture(revisable.posture); setSubject(revisable.subject); setCommHint(""); }}
+                  <button onClick={() => { setRevising(revisable.id); setCommText(revisable.text); setPosture(revisable.posture); setSubject(asSubject(revisable.subject)); setCommHint(""); }}
                     className={`${BTN} mt-2`} style={BTN_PRIMARY}>Revise this statement</button>
                   <div className="text-xs mt-1" style={{ color: COLOR.goldText }}>The revision replaces the original's effect{REVISION.factor != null && REVISION.factor < 1 ? ` at ${Math.round(REVISION.factor * 100)}%` : ""}. Same window; you may change the posture and subject.</div>
                 </section>

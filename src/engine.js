@@ -50,6 +50,9 @@ export function loadEngine(normalized) {
 
 /* What screens print. The id is what's stored; it can be hyphenated. */
 export const nameOf = (team) => DELEG?.[team]?.name || team;
+/* A statement's subject as an object. Statements the console filed for a team
+   were once stored as plain text: "SITUATION" or a delegation id. */
+export const asSubject = (s) => (typeof s !== "string" ? s : s === "SITUATION" ? { type: "general" } : { type: "team", team: s });
 
 export const issueWeight = (iss) => (iss.type === "ranked" ? iss.options.length : (iss.weight ?? 2));
 /* v1.5 — Priority issue. A delegation's `priority` issue (cartridge field on the
