@@ -4180,7 +4180,7 @@ function ScenarioLibrary({ me, onStartGame }) {
     setBusy("");
   };
   const saved = (sc, replaced) => {
-    if (editing?.fromChat) clearChat(); // finished: the next chat starts fresh
+    if (editing?.fromChat) clearChat(me.userId); // finished: the next chat starts fresh
     setEditing(null);
     setDone(`“${sc.title}” is ${replaced ? "updated" : "in the library"}. Choose it under New game.${replaced ? " Games already created keep the version they started with." : ""}`);
     load();
@@ -4208,12 +4208,12 @@ function ScenarioLibrary({ me, onStartGame }) {
       </div>
     )}>
       {editing ? (
-        <ScenarioEditor key={editing.replacing?.scenarioId || "new"} initial={editing.initial} replacing={editing.replacing} ui={EDITOR_UI}
+        <ScenarioEditor key={editing.replacing?.scenarioId || "new"} initial={editing.initial} replacing={editing.replacing} userId={me.userId} ui={EDITOR_UI}
           onSaved={saved} onCancel={() => setEditing(null)} />
       ) : chatting ? (
         /* The AI builder drafts the cartridge, then hands it to the editor —
            it never saves on its own, so a professor reviews it first. */
-        <ScenarioChat ui={EDITOR_UI} onCancel={() => setChatting(false)}
+        <ScenarioChat ui={EDITOR_UI} userId={me.userId} onCancel={() => setChatting(false)}
           onBuilt={(cartridge) => { setChatting(false); setDone(""); setPending(null); setEditing({ initial: cartridge, replacing: null, fromChat: true }); }} />
       ) : <>
         {pending && <CartridgePreview pending={pending} busy={busy === "save"} onSave={save} onCancel={() => setPending(null)}

@@ -18,7 +18,8 @@ import {
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const ERR = COLOR.redText;
 const ORDINAL = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"}`;
-const draftKey = (replacing) => `accord-scenario-draft:${replacing ? replacing.scenarioId : "new"}`;
+/* A new scenario has no id yet, so its draft is kept per account. */
+const draftKey = (replacing, userId) => `accord-scenario-draft:${replacing ? replacing.scenarioId : `new:${userId}`}`;
 function readDraft(key) {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; }
 }
@@ -31,8 +32,8 @@ const TABS = [
   ["press", "Press & moods"], ["injects", "Injects"], ["json", "Advanced (JSON)"],
 ];
 
-export default function ScenarioEditor({ initial, replacing, ui, onSaved, onCancel }) {
-  const key = draftKey(replacing);
+export default function ScenarioEditor({ initial, replacing, userId, ui, onSaved, onCancel }) {
+  const key = draftKey(replacing, userId);
   const [s, setS] = useState(() => editableCartridge(initial));
   const [tab, setTab] = useState("basics");
   const [busy, setBusy] = useState(false);

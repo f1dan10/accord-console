@@ -39,8 +39,8 @@ function Choice({ choice, tag, primary, onPick, ui }) {
   );
 }
 
-export default function ScenarioChat({ ui, onBuilt, onCancel }) {
-  const [chat, setChat] = useState(() => loadChat() || emptyChat());
+export default function ScenarioChat({ ui, userId, onBuilt, onCancel }) {
+  const [chat, setChat] = useState(() => loadChat(userId) || emptyChat());
   const [idea, setIdea] = useState("");
   const [own, setOwn] = useState("");
   const [busy, setBusy] = useState("");   // status line while a request runs
@@ -50,7 +50,7 @@ export default function ScenarioChat({ ui, onBuilt, onCancel }) {
   const { brief, question } = chat;
   const started = !!brief.idea;
 
-  useEffect(() => { if (brief.idea) saveChat(chat); }, [chat, brief.idea]);
+  useEffect(() => { if (brief.idea) saveChat(userId, chat); }, [userId, chat, brief.idea]);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }); }, [brief.answers.length, question, busy]);
 
@@ -94,7 +94,7 @@ export default function ScenarioChat({ ui, onBuilt, onCancel }) {
         }
       }
       // Saved directly: opening the editor unmounts this chat before an effect could.
-      saveChat({ ...(loadChat() || from), spec });
+      saveChat(userId, { ...(loadChat(userId) || from), spec });
       onBuilt(result.cartridge);
     }, draft);
   };
@@ -121,7 +121,7 @@ export default function ScenarioChat({ ui, onBuilt, onCancel }) {
 
   const startOver = () => {
     if (!window.confirm("Clear this chat and start over?")) return;
-    stop(); clearChat(); setChat(emptyChat()); setIdea(""); setOwn("");
+    stop(); clearChat(userId); setChat(emptyChat()); setIdea(""); setOwn("");
   };
 
   const field = { ...ui.INPUT, width: "100%", resize: "vertical" };

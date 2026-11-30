@@ -81,18 +81,19 @@ export async function runJob(request, payload, { signal, pollMs = 1500, timeoutM
   throw new Error("The AI took too long. Try again.");
 }
 
-/* ---- saved chat ---- one unfinished conversation per browser. */
-const STORE_KEY = "accord-builder-chat";
+/* ---- saved chat ---- one unfinished conversation per account, kept in this
+   browser, so people who share a computer don't see each other's. */
+const storeKey = (userId) => `accord-builder-chat:${userId}`;
 
-export function loadChat() {
+export function loadChat(userId) {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY));
+    const saved = JSON.parse(localStorage.getItem(storeKey(userId)));
     return saved?.brief?.idea && Array.isArray(saved.brief.answers) ? saved : null;
   } catch { return null; }
 }
-export function saveChat(chat) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(chat)); } catch { /* private window: the chat just isn't kept */ }
+export function saveChat(userId, chat) {
+  try { localStorage.setItem(storeKey(userId), JSON.stringify(chat)); } catch { /* private window: the chat just isn't kept */ }
 }
-export function clearChat() {
-  try { localStorage.removeItem(STORE_KEY); } catch { /* nothing to clear */ }
+export function clearChat(userId) {
+  try { localStorage.removeItem(storeKey(userId)); } catch { /* nothing to clear */ }
 }
