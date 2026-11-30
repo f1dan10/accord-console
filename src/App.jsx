@@ -20,6 +20,7 @@ import Wordmark from "./Wordmark.jsx";
 import { FONT, MONO, COLOR } from "./theme.js";
 import AppHeader from "./AppHeader.jsx";
 import { takeJoinWord } from "./pendingJoin.js";
+import { appPath } from "./appPath.js";
 
 /* ============================================================
    PYRSIS ACCORD CONSOLE — engine v1.5 (scenario-agnostic) · the build that ran at Brown, 28 Sep 2026 · cartridge slot holds a runnable template
@@ -3435,7 +3436,7 @@ function StatusChip({ status }) {
   );
 }
 const shortDate = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "");
-const projectorUrl = (gameId) => `${location.pathname}?game=${encodeURIComponent(gameId)}&view=projector`;
+const projectorUrl = (gameId) => `${appPath()}?game=${encodeURIComponent(gameId)}&view=projector`;
 
 /* The cartridge a new game will use: the built-in template, or a library entry
    loaded into the engine (seat toggles, clock default and export import all
@@ -4026,7 +4027,7 @@ function ScenarioLibrary({ me, onStartGame }) {
 /* Professors: everyone who signs in with the professor role. Any professor can
    invite by email (they get a link to send) or remove an invited professor;
    professors from the deployment config are fixed. */
-const inviteUrl = (email) => `${location.origin}${location.pathname}#invite=${encodeURIComponent(email)}`;
+const inviteUrl = (email) => `${location.origin}${appPath()}#invite=${encodeURIComponent(email)}`;
 const PROF_STATUS = { active: "Signed in", invited: "Invited" };
 
 function ProfessorsPanel({ me }) {
@@ -4248,7 +4249,7 @@ function openGame(gameId, view) {
   if (gameId) q.set("game", gameId);
   if (gameId && view) q.set("view", view);
   const qs = q.toString();
-  history.pushState(null, "", `${location.pathname}${qs ? `?${qs}` : ""}`);
+  history.pushState(null, "", `${appPath()}${qs ? `?${qs}` : ""}`);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 

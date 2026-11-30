@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { authConfigured, signIn, signUp, confirmSignUp, resendCode, forgotPassword, resetPassword } from "./auth.js";
 import { keepJoinWord } from "./pendingJoin.js";
+import { appPath } from "./appPath.js";
 import Wordmark from "./Wordmark.jsx";
 import { COLOR, FONT, MONO } from "./theme.js";
 
@@ -34,7 +35,7 @@ const ACTIONS = {
 function takeInvite() {
   const m = location.hash.match(/^#invite=(.+)$/);
   if (!m) return null;
-  history.replaceState(null, "", `${location.pathname}${location.search}`);
+  history.replaceState(null, "", `${appPath()}${location.search}`);
   try { return decodeURIComponent(m[1]); } catch { return null; }
 }
 
