@@ -923,9 +923,7 @@ input, textarea, select { font-family: inherit; max-width: 100%; }
 html, body, #root { max-width: 100vw; overflow-x: clip; }  /* clip, not hidden: hidden would stop position: sticky */
 [id^="sec-"], [id^="pz-"] { scroll-margin-top: 4.5rem; }
 .pz-sidenav button:not(:disabled):hover { box-shadow: none; background: rgba(37,41,42,.08); }
-.pz-tab { border-bottom: 2px solid #F8BB04; }
 @media (min-width: 768px) { .pz-chat-list { width: 13rem; } }
-@media (min-width: 768px) { .pz-tab { border-bottom: 0; } .pz-side { width: 13.5rem; } }
 * { min-width: 0; }
 img, svg, video { max-width: 100%; }
 pre, code { white-space: pre-wrap; word-break: break-word; }
@@ -2687,12 +2685,11 @@ function Facilitator({ sh, game, onExit }) {
 function TermForm({ terms, setTerms }) {
   const Seg = ({ label, opts, val, onPick }) => (
     <div className="mb-3">
-      <div className="text-xs font-bold tracking-wide mb-1 opacity-70">{label}</div>
-      <div className="flex flex-wrap gap-1">
+      <Eyebrow>{label}</Eyebrow>
+      <div className="flex flex-wrap gap-1.5">
         {opts.map((o, i) => (
-          <button key={o} onClick={() => onPick(i)}
-            className="px-2.5 py-1.5 rounded text-sm font-bold"
-            style={val === i ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>{o}</button>
+          <button key={o} onClick={() => onPick(i)} aria-pressed={val === i}
+            className={`${CHIP} text-left`} style={chip(val === i)}>{o}</button>
         ))}
       </div>
     </div>
@@ -2729,8 +2726,8 @@ function ChatPanel({ chans, chat, active, setChanId, unreadOf, me, text, setText
           const on = c.id === active.id;
           return (
             <button key={c.id} onClick={() => setChanId(c.id)} aria-current={on ? "true" : undefined}
-              className="flex items-center justify-between gap-2 px-3 py-2 rounded text-sm whitespace-nowrap"
-              style={{ background: on ? CHARCOAL : "white", color: on ? GOLD : CHARCOAL, fontWeight: n ? 700 : 500, textAlign: "left", boxShadow: "none", border: `1px solid ${on ? CHARCOAL : LIGHTGOLD}` }}>
+              className="flex shrink-0 items-center justify-between gap-2 px-3 py-2 rounded-lg text-sm whitespace-nowrap"
+              style={{ ...chip(on), fontWeight: n ? 700 : 500, textAlign: "left" }}>
               <span>{c.kind === "channel" ? "# table" : c.kind === "gm" ? "◆ Gamemaster" : `${FLAGS[c.with] || ""} ${c.label}`}</span>
               {n ? <span className="px-1.5 rounded-full text-xs font-bold" style={{ background: RED, color: PAPER }}>{n}</span> : null}
             </button>
@@ -2740,11 +2737,11 @@ function ChatPanel({ chans, chat, active, setChanId, unreadOf, me, text, setText
       <div className="flex-1 flex flex-col" style={{ minWidth: 0 }}>
         <div className="font-bold">{title}</div>
         <div className="text-xs opacity-70 mb-2">{blurb}</div>
-        <div className="rounded p-2 space-y-2 overflow-y-auto" style={{ background: "white", border: `1px solid ${LIGHTGOLD}`, height: "min(55vh, 32rem)" }}>
+        <div className="rounded p-2 space-y-2 overflow-y-auto" style={{ background: "#fff", border: `1px solid ${COLOR.line}`, height: "min(55vh, 32rem)" }}>
           {msgs.length === 0 && <div className="opacity-60 italic text-sm p-2">No messages yet. Say something.</div>}
           {msgs.map((m) => (
             <div key={m.id} className={`flex ${mine(m) ? "justify-end" : ""}`}>
-              <div className="px-3 py-1.5 rounded text-sm" style={{ maxWidth: "80%", background: m.from === "gm" ? "#101314" : mine(m) ? LIGHTGOLD : PLATE, color: m.from === "gm" ? PAPER : CHARCOAL }}>
+              <div className="px-3 py-1.5 rounded text-sm" style={{ maxWidth: "80%", background: m.from === "gm" ? COLOR.ink : mine(m) ? COLOR.goldSoft : COLOR.paper, color: m.from === "gm" ? COLOR.paper : COLOR.ink }}>
                 <div className="text-xs font-bold mb-0.5" style={{ color: m.from === "gm" ? GOLD : CHARCOAL, opacity: 0.8 }}>
                   {who(m)} <span className="font-normal opacity-70">· {hhmm(m.ts)}</span>
                 </div>
@@ -2760,12 +2757,63 @@ function ChatPanel({ chans, chat, active, setChanId, unreadOf, me, text, setText
             onChange={(e) => setText(e.target.value.slice(0, CHAT_MAX_LEN))}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (canSend) send(); } }}
             placeholder={canAct ? `Message ${active.kind === "channel" ? "#table" : title}…  (Enter to send, Shift+Enter for a new line)` : "View only"}
-            className="flex-1 px-2 py-2 rounded border text-sm" style={{ borderColor: GOLD, background: "white" }} />
-          <button onClick={send} disabled={!canSend} className="px-4 py-2.5 rounded font-bold"
-            style={{ background: canSend ? CHARCOAL : "#bbb", color: GOLD }}>Send</button>
+            className="flex-1 px-3 py-2 rounded-lg text-sm" style={DASH_INPUT} />
+          <button onClick={send} disabled={!canSend} className={BTN} style={BTN_PRIMARY}>Send</button>
         </div>
       </div>
     </div>
+  );
+}
+
+/* How a delegation feels about one option, for colouring draft terms. Private:
+   only that delegation's own screen uses it. */
+const PREFERENCE = {
+  best: { bg: COLOR.greenText, fg: "#fff" },
+  good: { bg: COLOR.greenSoft, fg: COLOR.greenText },
+  fair: { bg: COLOR.goldSoft, fg: COLOR.goldText },
+  bad: { bg: COLOR.redSoft, fg: COLOR.redText },
+};
+function preference(team, iss, v) {
+  if (DELEG[team].redLines?.[iss.id]?.includes(v)) return { ...PREFERENCE.bad, short: "Red", text: "Your red line" };
+  const cell = S.matrix[team][iss.id];
+  if (iss.type !== "ranked") {
+    return v === cell ? { ...PREFERENCE.best, short: "Yes", text: "Your position" } : { ...PREFERENCE.bad, short: "No", text: "Not your position" };
+  }
+  const rank = cell[v], last = iss.options.length;
+  const nth = `${rank}${["th", "st", "nd", "rd"][rank % 100 > 10 && rank % 100 < 14 ? 0 : rank % 10] || "th"}`;
+  const tone = rank === 1 ? PREFERENCE.best : rank === last ? PREFERENCE.bad : rank === 2 ? PREFERENCE.good : PREFERENCE.fair;
+  return { ...tone, short: nth, text: rank === last ? "Your last choice" : `Your ${nth} choice` };
+}
+const LEGEND = [["best", "your 1st choice"], ["good", "2nd"], ["fair", "in between"], ["bad", "last choice or red line"]];
+
+/* A selectable option button: terms, postures, subjects. */
+const chip = (on, danger) => (on
+  ? { background: danger ? COLOR.red : COLOR.ink, color: danger ? "#fff" : COLOR.gold, border: `1px solid ${danger ? COLOR.red : COLOR.ink}` }
+  : { background: "#fff", color: danger ? COLOR.redText : COLOR.ink, border: `1px solid ${danger ? COLOR.red : COLOR.field}` });
+const CHIP = "px-3 py-2 rounded-lg text-sm font-semibold";
+const Eyebrow = ({ children, color = COLOR.muted }) => <div className="mb-1.5" style={{ fontSize: 12, fontWeight: 600, color }}>{children}</div>;
+
+/* A dispatch (news inject) or another delegation's statement, as the wire shows it. */
+function WireItem({ item: w }) {
+  if (w.kind === "inject") {
+    const shift = !!w.moodShift;
+    return (
+      <article className="rounded-xl p-4" style={shift ? { background: COLOR.red, color: "#fff" } : CARD}>
+        <div style={{ fontFamily: MONO_FONT, fontSize: 11, fontWeight: 700, color: shift ? "#fff" : COLOR.redText }}>{w.tag}{shift ? "" : " · NEWS"}</div>
+        <div className="mt-1" style={{ fontWeight: 600 }}>{w.title}</div>
+        <div className="text-sm mt-1">{w.body}</div>
+        {w.reaction && <div className="text-sm mt-2"><b>How it's playing:</b> {w.reaction}</div>}
+      </article>
+    );
+  }
+  return (
+    <article className="rounded-xl p-4" style={{ background: COLOR.ink, color: COLOR.paper, border: w.net <= -5 ? `2px solid ${COLOR.red}` : "none" }}>
+      <div style={{ fontFamily: MONO_FONT, fontSize: 11, fontWeight: 700, color: COLOR.gold }}>
+        {FLAGS[w.team]} {MINISTRY[w.team].wire} · {w.posture.toUpperCase()} · re: {w.subjectLabel}
+      </div>
+      <div className="text-sm mt-1">“{w.text}”</div>
+      <div className="text-xs mt-1" style={{ fontWeight: 600, color: w.net <= -5 ? "#ff8a70" : COLOR.onDarkSoft }}>{receptionLabel(w.net)}</div>
+    </article>
   );
 }
 
@@ -2773,6 +2821,7 @@ function TeamView({ team, sh, observer }) {
   const canAct = !observer;
   const { clock, props, endo, flags, pub, comms, injects, pull } = sh;
   const [tab, setTab] = useState("table");
+  const [moreOpen, setMoreOpen] = useState(false); // phone: the tabs behind "More"
   const [draft, setDraft] = useState(EMPTY_TERMS);
   const [calc, setCalc] = useState(EMPTY_TERMS);
   const [busy, setBusy] = useState(false);
@@ -3010,33 +3059,70 @@ function TeamView({ team, sh, observer }) {
     commText.trim().length < 20 && `write at least 20 characters (${commText.trim().length}/20)`,
   ].filter(Boolean);
 
+  const goTab = (k) => {
+    setTab(k); setMsg(""); setMoreOpen(false);
+    if (k === "draft" && mine) setDraft(mine.terms);
+    if (k === "wire") setSeenWireTs(Date.now());
+    window.scrollTo({ top: 0 });
+  };
+  const needsFiling = winOpen && !filedThisWindow;
+  const walkAway = noDealPct(team);
+  const worth = (terms) => dealPct(team, terms, true); // what it would score if adopted
+  const worthColor = (terms) => (worth(terms) > walkAway ? COLOR.greenText : COLOR.redText);
+  const navItems = [
+    ["table", "The table", "Table", 0],
+    ["draft", mine ? "Amend your draft" : "Draft a proposal", mine ? "Amend" : "Draft", 0],
+    ["ministry", "Ministry", "Ministry", needsFiling ? "file" : 0],
+    ["wire", "Wire", "Wire", unseenCount],
+    ["chat", "Chat", "Chat", chatUnread],
+    ["calc", "Calculator", "Calculator", 0],
+  ];
+  const badge = (n) => n ? (
+    <span className="rounded-full px-2 text-xs" style={{ fontWeight: 700, background: n === "file" ? COLOR.gold : COLOR.red, color: n === "file" ? COLOR.ink : "#fff" }}>{n}</span>
+  ) : null;
+  const home = domesticOf(team);
+  const behindMore = ["chat", "calc"];
+  const heading = (text, aside) => (
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <h1 className="text-xl" style={{ margin: 0, letterSpacing: 0, color: COLOR.ink }}>{text}</h1>
+      {aside && <div className="text-sm" style={{ color: COLOR.muted }}>{aside}</div>}
+    </div>
+  );
+  const note = (text) => <p className="text-sm" style={{ color: COLOR.muted }}>{text}</p>;
+  const banner = (style, children) => <div className="px-4 md:px-6 py-2.5 text-sm" style={style}>{children}</div>;
+
   return (
-    <div className="min-h-screen pb-10" style={{ background: PAPER, color: CHARCOAL, fontFamily: BODY_HI, textAlign: "left" }}>
-      <div className="flex justify-between items-center px-4 py-3" style={{ background: CHARCOAL, color: PAPER }}>
+    <div className="ac min-h-screen pb-20 md:pb-8" style={{ background: COLOR.paper, color: COLOR.ink, fontFamily: BODY_FONT, fontSize: 14, lineHeight: 1.45, textAlign: "left", colorScheme: "light" }}>
+      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 md:px-6 py-3" style={{ background: COLOR.deep, color: COLOR.paper, borderBottom: `3px solid ${COLOR.gold}` }}>
         <div>
-          <div className="font-bold text-lg">{FLAGS[team]} {team} Delegation</div>
-          <div className="text-xs" style={{ color: GOLD }}>
-            {observer ? "OBSERVER — VIEW ONLY · your delegate acts for the team" : (isMed ? "MEDIATOR — you score on closure too" : "PRINCIPAL PARTY")} · CONFIDENTIAL
+          <div style={{ fontSize: 17, fontWeight: 700 }}>{FLAGS[team]} {team}</div>
+          <div style={{ fontSize: 12, color: COLOR.gold }}>
+            {observer ? "Observer, view only: your delegate acts for the team" : `${MINISTRY[team].title}${isMed ? " · mediator, you score on closure too" : ""}`} · confidential
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-2xl font-bold tabular-nums" style={{ color: rem < 600000 ? "#ff8a70" : GOLD }}>{fmt(rem)}</div>
-          <div className="text-xs opacity-80">Credibility: <b style={{ color: myCred >= 50 ? GOLD : "#ff8a70" }}>{myCred}</b></div>
-          <div className="flex items-center justify-end gap-3"><TextSize dark /><SyncDot sync={sh.sync} dark /></div>
+        <span className="order-last w-full md:order-none md:w-auto inline-flex items-center justify-end gap-3 md:ml-auto"><TextSize dark /><SyncDot sync={sh.sync} dark /></span>
+        <div className="flex items-center gap-x-5 ml-auto md:ml-0">
+          <div className="text-right">
+            <div style={{ fontSize: 11, color: COLOR.onDarkMuted }}>Credibility</div>
+            <div style={{ fontFamily: MONO_FONT, fontWeight: 700, fontSize: 18, color: myCred >= 50 ? COLOR.paper : "#ff8a70" }}>{myCred}</div>
+          </div>
+          <div className="text-right">
+            <div style={{ fontSize: 11, color: COLOR.onDarkMuted }}>Time to close</div>
+            <div style={{ fontFamily: MONO_FONT, fontWeight: 700, fontSize: 26, lineHeight: 1.15, color: rem < 600000 ? "#ff8a70" : COLOR.gold }}>{fmt(rem)}</div>
+          </div>
         </div>
-      </div>
-      <GoldRule />
+      </header>
       <ToastStack toasts={toasts} />
 
       {/* v1.5 — Session paused: holding screen locks the console */}
       {flags.paused && !observer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: "rgba(16,19,20,0.96)" }}>
           <div className="text-center max-w-md">
-            <div className="text-xs tracking-widest pz-label mb-3" style={{ color: GOLD }}>{S.meta.gateTagline}</div>
-            <div className="text-2xl font-bold mb-3" style={{ color: PAPER }}>The session is paused.</div>
-            <div className="text-sm" style={{ color: PAPER, opacity: 0.85 }}>
+            <div className="text-xs tracking-widest pz-label mb-3" style={{ color: COLOR.gold }}>{S.meta.gateTagline}</div>
+            <div className="text-2xl font-bold mb-3" style={{ color: COLOR.paper }}>The session is paused.</div>
+            <div className="text-sm" style={{ color: COLOR.onDarkSoft }}>
               Talks resume when the facilitator restarts the clock. Your drafts, endorsements and statements are saved.
-              {clock.remainingMs != null && <div className="mt-3 font-mono" style={{ color: GOLD }}>Time remaining when play resumes: {fmt(clock.remainingMs)}</div>}
+              {clock.remainingMs != null && <div className="mt-3" style={{ color: COLOR.gold, fontFamily: MONO_FONT }}>Time remaining when play resumes: {fmt(clock.remainingMs)}</div>}
             </div>
           </div>
         </div>
@@ -3044,335 +3130,360 @@ function TeamView({ team, sh, observer }) {
       {/* Inject acknowledgement interstitial — the Pulse may not be ignored */}
       {unackedInjects.length > 0 && (
         <div className="fixed inset-0 z-40 flex items-center justify-center p-4" style={{ background: "rgba(16,19,20,0.88)" }}>
-          <div className="w-full max-w-md rounded-lg overflow-hidden" style={{ background: PAPER }}>
-            <div className="px-4 py-2 font-bold tracking-widest text-sm" style={unackedInjects[0].moodShift ? { background: RED, color: PAPER } : { background: GOLD, color: CHARCOAL }}>
-              {unackedInjects[0].moodShift ? "◆ THE PUBLIC MOOD HAS SHIFTED — READ BEFORE CONTINUING" : "◆ BREAKING — READ BEFORE CONTINUING"}
+          <div className="w-full max-w-md rounded-xl overflow-hidden" role="alertdialog" aria-label="Breaking news" style={{ background: COLOR.paper }}>
+            <div className="px-4 py-2.5 text-sm" style={{ fontWeight: 700, ...(unackedInjects[0].moodShift ? { background: COLOR.red, color: "#fff" } : { background: COLOR.gold, color: COLOR.deep }) }}>
+              {unackedInjects[0].moodShift ? "The public mood has shifted. Read before continuing." : "Breaking news. Read before continuing."}
             </div>
             <div className="p-4">
-              <div className="text-xs tracking-widest pz-label font-bold mb-1" style={{ color: unackedInjects[0].moodShift ? RED : "#a07800", fontFamily: MONO_FONT }}>
-                {unackedInjects[0].tag}{unackedInjects[0].moodShift ? "" : " · NEWS"}
-              </div>
-              <div className="font-bold mb-1">{unackedInjects[0].title}</div>
-              <div className="text-sm mb-3" style={{ opacity: 0.9 }}>{unackedInjects[0].body}</div>
-              {unackedInjects[0].reaction && <div className="text-sm mb-3 p-2 rounded italic" style={{ background: "rgba(232,179,54,0.15)", color: CHARCOAL }}><span className="text-xs pz-label not-italic" style={{ letterSpacing: "0.14em", color: RED }}>HOW IT'S PLAYING</span> {unackedInjects[0].reaction}</div>}
+              <div className="mb-1" style={{ fontFamily: MONO_FONT, fontSize: 11, fontWeight: 700, color: COLOR.redText }}>{unackedInjects[0].tag}</div>
+              <div className="mb-1" style={{ fontWeight: 700, fontSize: 16 }}>{unackedInjects[0].title}</div>
+              <div className="text-sm mb-3">{unackedInjects[0].body}</div>
+              {unackedInjects[0].reaction && <div className="text-sm mb-3 p-3 rounded-lg" style={{ background: COLOR.goldSoft, color: COLOR.goldText }}><b>How it's playing:</b> {unackedInjects[0].reaction}</div>}
               {unackedInjects.length > 1 && (
-                <div className="text-xs italic opacity-60 mb-2">{unackedInjects.length - 1} more dispatch{unackedInjects.length > 2 ? "es" : ""} on the wire.</div>
+                <div className="text-xs mb-2" style={{ color: COLOR.muted }}>{unackedInjects.length - 1} more dispatch{unackedInjects.length > 2 ? "es" : ""} on the wire.</div>
               )}
-              <button onClick={() => setAckTs(unackedInjects[0].ts)}
-                className="w-full py-2.5 rounded font-bold" style={{ background: CHARCOAL, color: GOLD }}>
-                ACKNOWLEDGED
-              </button>
+              <button onClick={() => setAckTs(unackedInjects[0].ts)} className="w-full py-3 rounded-lg" style={BTN_PRIMARY}>Acknowledged</button>
             </div>
           </div>
         </div>
       )}
 
-      {seatIsAi && (
-        <div className="text-center py-2 text-sm font-bold" style={{ background: "#101314", color: GOLD, borderBottom: `2px solid ${GOLD}` }}>
-          ◆ THIS SEAT IS CURRENTLY AI-CONTROLLED — ask the facilitator to hand it to you before making moves ◆
+      {seatIsAi && banner({ background: COLOR.ink, color: COLOR.gold, fontWeight: 600 }, "This seat is AI-controlled. Ask the facilitator to hand it to you before making moves.")}
+      {liveAnnouncement(ann, now) && banner({ background: COLOR.ink, color: COLOR.paper }, <><b style={{ color: COLOR.gold }}>Gamemaster: </b>{liveAnnouncement(ann, now).text}</>)}
+      {needsFiling && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 md:px-6 py-2.5" style={{ background: COLOR.goldSoft, borderBottom: `1px solid ${COLOR.gold}` }}>
+          <span style={{ fontWeight: 600 }}>Press window {winN} is open, {fmt(pub.window.endsAt - now)} left.</span>
+          <span style={{ color: COLOR.goldText }}>Your ministry hasn't filed yet.{MISSED_FILING_PENALTY ? ` Missing it costs ${MISSED_FILING_PENALTY} credibility.` : ""}</span>
+          {tab !== "ministry" && <button onClick={() => goTab("ministry")} className={`${BTN}`} style={{ ...BTN_PRIMARY, marginLeft: "auto" }}>Write statement</button>}
         </div>
       )}
-      {liveAnnouncement(ann, now) && (
-        <div className="px-4 py-2 text-sm" style={{ background: "#101314", color: PAPER, borderBottom: `2px solid ${GOLD}` }}>
-          <span className="text-xs font-bold tracking-widest mr-2" style={{ color: GOLD }}>GAMEMASTER:</span>
-          {liveAnnouncement(ann, now).text}
-        </div>
-      )}
-      {winOpen && !filedThisWindow && (
-        <div className="text-center py-2 text-sm font-bold" style={{ background: LIGHTGOLD }}>
-          ◆ PRESS WINDOW {winN} OPEN ({fmt(pub.window.endsAt - now)}) — your ministry must file a communiqué ◆
-        </div>
+      {unseenCount > 0 && tab !== "wire" && (
+        <button onClick={() => goTab("wire")} className="w-full px-4 py-2 text-sm text-center" style={{ background: COLOR.redSoft, color: COLOR.redText, fontWeight: 600 }}>
+          {unseenCount} new dispatch{unseenCount > 1 ? "es" : ""} on the wire. Read
+        </button>
       )}
 
       <div className="md:flex md:items-start">
-      <div className="pz-side flex md:flex-col md:shrink-0 md:gap-1 md:p-3" style={{ position: "sticky", top: 0, zIndex: 20, background: PAPER }}>
-        {[["table", "Table", "Table", 0], ["draft", mine ? "Amend" : "Draft", mine ? "Amend your draft" : "Draft a proposal", 0], ["ministry", "Ministry", "Ministry", winOpen && !filedThisWindow ? "!" : 0], ["wire", "Wire", "Wire", unseenCount], ["chat", "Chat", "Chat", chatUnread], ["calc", "Calc", "Calculator", 0]].map(([k, short, long, n]) => (
-          <button key={k} onClick={() => { setTab(k); setMsg(""); if (k === "draft" && mine) setDraft(mine.terms); if (k === "wire") setSeenWireTs(Date.now()); }}
-            aria-current={tab === k ? "true" : undefined}
-            className="pz-tab flex-1 md:flex-none py-2.5 md:px-3 md:rounded text-xs md:text-sm font-bold md:flex md:items-center md:justify-between md:gap-3"
-            style={{ background: tab === k ? GOLD : "white", color: CHARCOAL, textAlign: "left", minWidth: 0 }}>
-            <span className="md:hidden block text-center">{short}{n ? ` (${n})` : ""}</span>
-            <span className="hidden md:inline">{long}</span>
-            {n ? <span className="hidden md:inline px-1.5 rounded-full text-xs" style={{ background: RED, color: PAPER }}>{n}</span> : null}
-          </button>
-        ))}
-      </div>
-      <div className="flex-1" style={{ minWidth: 0, maxWidth: "82rem" }}>
+        <nav aria-label="Sections" className="hidden md:flex flex-col gap-0.5 shrink-0 px-3 py-5" style={{ width: "14rem", position: "sticky", top: 0 }}>
+          {navItems.map(([k, long, , n]) => (
+            <button key={k} onClick={() => goTab(k)} aria-current={tab === k ? "true" : undefined}
+              className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left"
+              style={tab === k ? { background: COLOR.ink, color: COLOR.gold, fontWeight: 600 } : { background: "transparent", color: COLOR.ink }}>
+              <span>{long}</span>{badge(n)}
+            </button>
+          ))}
+        </nav>
 
-      {unseenCount > 0 && tab !== "wire" && (
-        <button onClick={() => { setTab("wire"); setSeenWireTs(Date.now()); }}
-          className="w-full py-2 text-sm font-bold text-center"
-          style={{ background: RED, color: "white" }}>
-          ◆ {unseenCount} NEW DISPATCH{unseenCount > 1 ? "ES" : ""} ON THE WIRE — TAP TO READ ◆
-        </button>
-      )}
-      {msg && <div className="mx-4 mt-3 px-3 py-2 rounded text-sm font-bold" style={{ background: LIGHTGOLD }}>{msg}</div>}
-      {adopted && <div className="mx-4 mt-3 px-3 py-2 rounded text-sm font-bold text-center" style={{ background: GOLD }}>A deal has been adopted. Await the debrief.</div>}
+        <div className="flex flex-wrap items-start gap-4 px-4 md:pl-2 md:pr-6 py-5" style={{ flex: 1, minWidth: 0, maxWidth: "76rem" }}>
+          <main className="flex flex-col gap-4" style={{ flex: "999 1 min(100%, 30rem)", minWidth: 0 }}>
+            {msg && <div className="rounded-lg px-3 py-2 text-sm" role="status" style={{ background: COLOR.goldSoft, color: COLOR.goldText, fontWeight: 600 }}>{msg}</div>}
+            {adopted && <div className="rounded-lg px-3 py-2 text-center" style={{ background: COLOR.gold, color: COLOR.deep, fontWeight: 700 }}>A deal has been adopted. Await the debrief.</div>}
 
-      <div className="p-4">
-        {tab === "table" && (
-          <div className="space-y-3">
-            {live.length === 0 && <div className="opacity-60 italic text-sm">No proposals on the table yet. Be the first to table a draft.</div>}
-            {live.map((p) => {
-              const es = endorserList(endo, p.id);
-              const pend = pendingList(endo, p.id);
-              const iEndorsed = es.includes(team);
-              const iPending = pend.includes(team);
-              const own = p.team === team;
-              const myScore = scoreTerms(team, p.terms).total;
-              const sent = pub.sentiment[p.id];
-              return (
-                <div key={p.id} className="p-3 rounded" style={{ background: PLATE, outline: flags.adoptedId === p.id ? `3px solid ${GOLD}` : "none" }}>
-                  <div className="flex justify-between items-baseline">
-                    <b>{FLAGS[p.team]} {p.team} draft {own && "(yours)"}</b>
-                    <span className="font-bold tabular-nums">{es.length + 1}/{N_TEAMS}{pend.length > 0 && <span className="text-xs opacity-60"> (+{pend.length} pending)</span>}</span>
-                  </div>
-                  {(() => { const bd = draftBadge(p, endo, newestDraftId); return <div className="text-xs pz-label mt-0.5 mb-1" style={{ letterSpacing: "0.12em", color: bd.color }}>{bd.text}</div>; })()}
-                  <TermPills terms={p.terms} />
-                  {sent != null && <div className="text-xs mt-1 opacity-70">Global public: <b>{sent}% support</b></div>}
-                  {iPending && (
-                    <div className="text-xs mt-1 font-bold px-2 py-1 rounded" style={{ background: LIGHTGOLD }}>
-                      This draft was amended after you endorsed it. Reaffirm or withdraw.
+            {tab === "table" && <>
+              {heading("The table", `${live.length} draft${live.length === 1 ? "" : "s"} live · a draft is adopted when all ${N_TEAMS} endorse`)}
+              {live.length === 0 && <div className="rounded-xl p-5" style={CARD}>No drafts on the table yet. Be the first to table one.</div>}
+              {live.map((p) => {
+                const es = endorserList(endo, p.id);
+                const pend = pendingList(endo, p.id);
+                const iEndorsed = es.includes(team);
+                const iPending = pend.includes(team);
+                const own = p.team === team;
+                const sent = pub.sentiment[p.id];
+                const bd = draftBadge(p, endo, newestDraftId);
+                const tone = bd.color === RED ? [COLOR.redSoft, COLOR.redText] : bd.color === GREEN ? [COLOR.greenSoft, COLOR.greenText] : bd.color === GOLD ? [COLOR.gold, COLOR.deep] : [COLOR.line, COLOR.ink];
+                const crossed = crossedRedLines(team, p.terms);
+                return (
+                  <article key={p.id} className="rounded-xl p-4 flex flex-col gap-3" style={{ ...CARD, ...(flags.adoptedId === p.id && { outline: `3px solid ${COLOR.gold}` }) }}>
+                    <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+                      <div>
+                        <div style={{ fontSize: 16, fontWeight: 600 }}>{FLAGS[p.team]} {p.team} draft{own ? " (yours)" : ""}</div>
+                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                          <span style={{ fontSize: 13, color: COLOR.muted }}>{es.length + 1} of {N_TEAMS} endorsed{pend.length > 0 && ` (+${pend.length} pending)`}</span>
+                          <span className="rounded-full px-2 py-0.5" style={{ fontSize: 11, fontWeight: 600, background: tone[0], color: tone[1] }}>{bd.text}</span>
+                        </div>
+                      </div>
+                      <div className="text-right" style={{ marginLeft: "auto" }}>
+                        <div style={{ fontSize: 12, color: COLOR.muted }}>Worth to you</div>
+                        <div style={{ fontFamily: MONO_FONT, fontWeight: 700, fontSize: 24, lineHeight: 1.15, color: worthColor(p.terms) }}>{worth(p.terms)}</div>
+                        {walkAway > 0 && <div style={{ fontSize: 12, color: COLOR.muted }}>walk-away {walkAway}</div>}
+                      </div>
                     </div>
-                  )}
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-xs px-2 py-1 rounded font-bold" style={{ background: LIGHTGOLD }}>Worth to you: {myScore}/{maxScoreFor(team)}</span>
-                    {!own && !adopted && (
-                      <div className="flex gap-1">
-                        {iPending && (
-                          <button onClick={() => endorse(p.id, false)} disabled={busy || !canAct}
-                            className="px-3 py-1.5 rounded text-sm font-bold"
-                            style={{ background: "white", border: `2px solid ${RED}`, color: RED }}>
-                            Withdraw
-                          </button>
-                        )}
-                        {crossedRedLines(team, p.terms).length > 0 && (
-                          <div className="text-xs font-bold mb-1" style={{ color: RED }}>✕ Crosses your red line ({crossedRedLines(team, p.terms).join("; ")}) — your capital will not sign.</div>
-                        )}
-                        <button onClick={() => endorse(p.id, !iEndorsed || iPending)} disabled={busy || !canAct || crossedRedLines(team, p.terms).length > 0}
-                          className="px-3 py-1.5 rounded text-sm font-bold"
-                          style={iEndorsed && !iPending ? { background: "white", border: `2px solid ${RED}`, color: RED } : { background: CHARCOAL, color: GOLD }}>
-                          {iPending ? "Reaffirm endorsement" : iEndorsed ? "Withdraw endorsement" : "Endorse"}
-                        </button>
+                    <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 10rem), 1fr))" }}>
+                      {ISSUES.map((iss) => {
+                        const v = p.terms[iss.id];
+                        if (v == null) return null;
+                        const pref = preference(team, iss, v);
+                        return (
+                          <div key={iss.id} className="rounded-lg px-3 py-2" style={{ background: pref.bg, color: pref.fg }}>
+                            <div style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.06em" }}>{shortLabel(iss).toUpperCase()}</div>
+                            <div style={{ fontSize: 13, fontWeight: 600 }}>{iss.options[v]}</div>
+                            <div style={{ fontSize: 12 }}>{pref.text}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    {sent != null && <div className="text-xs" style={{ color: COLOR.muted }}>Global public: <b>{sent}% support</b></div>}
+                    {iPending && (
+                      <div className="text-sm rounded-lg px-3 py-2" style={{ background: COLOR.goldSoft, color: COLOR.goldText, fontWeight: 600 }}>
+                        This draft was amended after you endorsed it. Reaffirm or withdraw.
                       </div>
                     )}
-                    {own && <span className="text-xs opacity-60 italic">You cannot endorse your own draft.</span>}
-                  </div>
+                    {!own && crossed.length > 0 && (
+                      <div className="text-sm" style={{ color: COLOR.redText, fontWeight: 600 }}>Crosses your red line ({crossed.join("; ")}). Your capital will not sign.</div>
+                    )}
+                    {own && <div className="text-xs" style={{ color: COLOR.muted }}>You cannot endorse your own draft.</div>}
+                    {!own && !adopted && (
+                      <div className="flex flex-wrap gap-2">
+                        <button onClick={() => endorse(p.id, !iEndorsed || iPending)} disabled={busy || !canAct || crossed.length > 0}
+                          className={`${BTN} flex-1 sm:flex-none`} style={iEndorsed && !iPending ? chip(false, true) : BTN_PRIMARY}>
+                          {iPending ? "Reaffirm endorsement" : iEndorsed ? "Withdraw endorsement" : "Endorse"}
+                        </button>
+                        {iPending && (
+                          <button onClick={() => endorse(p.id, false)} disabled={busy || !canAct} className={`${BTN} flex-1 sm:flex-none`} style={chip(false, true)}>Withdraw</button>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+              {live.length > 0 && (
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs" style={{ color: COLOR.muted }}>
+                  {LEGEND.map(([k, text]) => (
+                    <span key={k} className="inline-flex items-center gap-1.5">
+                      <span style={{ width: 12, height: 12, borderRadius: 3, background: PREFERENCE[k].bg, border: `1px solid ${PREFERENCE[k].fg === "#fff" ? PREFERENCE[k].bg : PREFERENCE[k].fg}` }} />{text}
+                    </span>
+                  ))}
                 </div>
-              );
-            })}
-          </div>
-        )}
+              )}
+            </>}
 
-        {tab === "draft" && (
-          <div>
-            <div className="text-sm mb-3 opacity-75">
-              {mine
+            {tab === "draft" && <>
+              {heading(mine ? "Amend your draft" : "Draft a proposal")}
+              {note(mine
                 ? (S.mechanics.amendmentPolicy === "reconfirm"
-                  ? "Amending replaces your current draft. Existing endorsers keep their endorsement as pending and are asked to reaffirm — a much cheaper edit than starting over."
+                  ? "Amending replaces your current draft. Existing endorsers keep their endorsement as pending and are asked to reaffirm, which is much cheaper than starting over."
                   : "Amending replaces your current draft and clears all endorsements it has gathered.")
-                : "Your draft appears on the main screen. Terms are public; your preferences are not."}
-            </div>
-            <TermForm terms={draft} setTerms={setDraft} />
-            {complete(draft) && (
-              <div className="text-sm font-bold px-3 py-2 rounded mb-3" style={{ background: LIGHTGOLD }}>
-                This package is worth {scoreTerms(team, draft).total}/{maxScoreFor(team)} to you. Only you can see this.{DELEG[team].priority ? ` Your priority issue (${shortLabel(ISSUES.find((i) => i.id === DELEG[team].priority))}) counts ${PRIORITY_W}×.` : ""}{noDealPct(team) ? ` No agreement is worth ${noDealPct(team)}/100 to you.` : ""}
-              </div>
-            )}
-            <button onClick={submit} disabled={!complete(draft) || busy || adopted || !canAct} aria-busy={busy ? "true" : "false"}
-              className="w-full py-3 rounded font-bold"
-              style={{ background: complete(draft) && !adopted ? CHARCOAL : "#7a7a7a", color: GOLD }}>
-              {mine ? "Amend draft" : "Table this draft"}
-            </button>
-            {mine && !adopted && canAct && (
-              <button onClick={() => act(async () => {
-                  const r = await opWithdrawDraft(team);
-                  if (!r.ok) throw Object.assign(new Error("wd"), { friendly: r.reason === "adopted" ? "That draft has been adopted and cannot be withdrawn." : "No live draft to withdraw." });
-                }, "Draft withdrawn from the table.")}
-                disabled={busy} aria-busy={busy ? "true" : "false"}
-                className="w-full py-2 rounded font-bold mt-2 text-sm"
-                style={{ background: "white", border: `1px solid ${RED}`, color: RED }}>
-                Withdraw my draft
-              </button>
-            )}
-            {observer && <div className="text-xs italic opacity-60 mt-2 text-center">View-only access — compose and price packages freely; your delegate tables them.</div>}
-          </div>
-        )}
+                : "Your draft appears on the main screen. Terms are public; your preferences are not.")}
+              <section className="rounded-xl p-4" style={CARD}>
+                <TermForm terms={draft} setTerms={setDraft} />
+                {complete(draft) && (
+                  <div className="text-sm rounded-lg px-3 py-2 mb-3" style={{ background: COLOR.goldSoft, color: COLOR.goldText, fontWeight: 600 }}>
+                    Worth {worth(draft)} of 100 to you if adopted{walkAway > 0 ? `; your walk-away is ${walkAway}` : ""}. Only you can see this.{DELEG[team].priority ? ` Your priority issue (${shortLabel(ISSUES.find((i) => i.id === DELEG[team].priority))}) counts ${PRIORITY_W}×.` : ""}
+                  </div>
+                )}
+                <button onClick={submit} disabled={!complete(draft) || busy || adopted || !canAct} aria-busy={busy ? "true" : "false"}
+                  className="w-full py-3 rounded-lg" style={BTN_PRIMARY}>
+                  {mine ? "Amend draft" : "Table this draft"}
+                </button>
+                {mine && !adopted && canAct && (
+                  <button onClick={() => act(async () => {
+                      const r = await opWithdrawDraft(team);
+                      if (!r.ok) throw Object.assign(new Error("wd"), { friendly: r.reason === "adopted" ? "That draft has been adopted and cannot be withdrawn." : "No live draft to withdraw." });
+                    }, "Draft withdrawn from the table.")}
+                    disabled={busy} aria-busy={busy ? "true" : "false"} className="w-full py-2.5 rounded-lg mt-2 text-sm font-semibold" style={chip(false, true)}>
+                    Withdraw my draft
+                  </button>
+                )}
+                {observer && <div className="text-xs mt-2 text-center" style={{ color: COLOR.muted }}>View-only access: compose and price packages freely; your delegate tables them.</div>}
+              </section>
+            </>}
 
-        {tab === "ministry" && (
-          <div>
-            <div className="p-3 rounded mb-3 text-sm" style={{ background: LIGHTGOLD }}>
-              <b>{MINISTRY[team].title} — official communiqués.</b> One filing per press window ({winN}/{TOTAL_WINDOWS} opened).
-              Statements are read by a global public whose mood shifts with events.
-              A statement that lands builds your credibility ({CRED_W_PCT}% of final score) and moves opinion on the deal;
-              empty rhetoric, tone-deaf spin, or trolling <b>backfires</b>. Silence during a window costs you too.
-            </div>
-            <div className={winOpen ? "sticky top-0 z-20" : ""}>
-              <div className="p-3 rounded mb-3 text-sm" style={{ background: winOpen ? LIGHTGOLD : "white", border: `2px solid ${winOpen ? RED : GOLD}` }}>
-                <div className="text-xs font-bold tracking-wide mb-1" style={{ color: winOpen ? RED : CHARCOAL }}>◆ THE PUBLIC PULSE{winOpen ? " — WINDOW OPEN: READ THIS BEFORE YOU FILE" : ""}</div>
+            {tab === "ministry" && <>
+              {heading(MINISTRY[team].title, `Press window ${winN} of ${TOTAL_WINDOWS}`)}
+              {note(`One statement per press window. A global public reads them, and its mood shifts with events. A statement that lands builds your credibility (${CRED_W_PCT}% of your final score) and moves opinion on the deal; empty rhetoric, tone-deaf spin or trolling backfires. Silence during a window costs you too.`)}
+              <section className={`rounded-xl p-4 text-sm ${winOpen ? "sticky top-0 z-20" : ""}`} style={{ background: winOpen ? COLOR.goldSoft : COLOR.surface, border: `1px solid ${winOpen ? COLOR.gold : COLOR.line}` }}>
+                <Eyebrow color={winOpen ? COLOR.goldText : COLOR.muted}>The public pulse{winOpen ? " · window open: read this before you file" : ""}</Eyebrow>
                 {HIDE_INTL_MOOD ? (
                   <>
-                    <div className="text-xs font-bold mb-1">{domesticOf(team) ? `AT HOME — ${domesticOf(team).label.toUpperCase()}` : "AT HOME"}</div>
-                    <span className="italic">{domesticMoodText(team, (pub.domestic || {})[team])}</span>
-                    <div className="text-xs opacity-60 mt-1">The international public that reads your statements is not described here. Read the wire and watch how other delegations' statements are received; misjudging that public costs credibility.</div>
+                    <div className="text-xs mb-1" style={{ fontWeight: 700 }}>At home{home ? `: ${home.label}` : ""}</div>
+                    <span>{domesticMoodText(team, (pub.domestic || {})[team])}</span>
+                    <div className="text-xs mt-1" style={{ color: COLOR.muted }}>The international public that reads your statements is not described here. Read the wire and watch how other delegations' statements are received; misjudging that public costs credibility.</div>
                   </>
                 ) : (<>
-                <span className="italic">{MOODS[pub.mood]?.dispatch}</span>
-                <div className="text-xs opacity-60 mt-1">This is the scenario's public mood, set by events on the wire — not a summary of what other delegations posted. Statements that misjudge it pay for it.</div></>)}
-              </div>
-            </div>
-            {!winOpen && <div className="text-sm italic opacity-70 mb-3">No press window is currently open. Draft now; file when the window opens.</div>}
-            {winOpen && filedThisWindow && !revising && <div className="text-sm font-bold mb-3">Your ministry has filed for window {winN}. ✓</div>}
-            {revisable && !revising && (
-              <div className="p-3 rounded mb-3" style={{ background: LIGHTGOLD }}>
-                <div className="text-sm font-bold">Press read is in. You have {revisionLeft}s to decide whether to revise; once you start, you have until the window closes.</div>
-                <div className="text-sm mt-1">{revisable.read}</div>
-                <button onClick={() => { setRevising(revisable.id); setCommText(revisable.text); setPosture(revisable.posture); setSubject(revisable.subject); setCommHint(""); }}
-                  className="mt-2 px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: GOLD, fontFamily: BODY_HI }}>Revise this statement</button>
-                <div className="text-xs opacity-70 mt-1">The revision replaces the original's effect{REVISION.factor != null && REVISION.factor < 1 ? ` at ${Math.round(REVISION.factor * 100)}%` : ""}. Same window; you may change the posture and subject.</div>
-              </div>
-            )}
-            {revising && <div className="text-sm font-bold mb-3" style={{ color: RED }}>Revising — file before the window closes. <button onClick={() => { setRevising(null); setCommText(""); setPosture(null); setSubject(null); }} className="ml-2 px-2 py-1 rounded text-xs" style={{ background: PLATE, color: CHARCOAL }}>cancel</button></div>}
+                  <span>{MOODS[pub.mood]?.dispatch}</span>
+                  <div className="text-xs mt-1" style={{ color: COLOR.muted }}>This is the scenario's public mood, set by events on the wire, not a summary of what other delegations posted. Statements that misjudge it pay for it.</div>
+                </>)}
+              </section>
+              {!winOpen && <div className="text-sm" style={{ color: COLOR.muted }}>No press window is open. Draft now; file when the window opens.</div>}
+              {winOpen && filedThisWindow && !revising && <div className="text-sm" style={{ fontWeight: 600, color: COLOR.greenText }}>Your ministry has filed for window {winN}. ✓</div>}
+              {revisable && !revising && (
+                <section className="rounded-xl p-4" style={{ background: COLOR.goldSoft }}>
+                  <div className="text-sm" style={{ fontWeight: 700 }}>The press read is in. You have {revisionLeft}s to decide whether to revise; once you start, you have until the window closes.</div>
+                  <div className="text-sm mt-1">{revisable.read}</div>
+                  <button onClick={() => { setRevising(revisable.id); setCommText(revisable.text); setPosture(revisable.posture); setSubject(revisable.subject); setCommHint(""); }}
+                    className={`${BTN} mt-2`} style={BTN_PRIMARY}>Revise this statement</button>
+                  <div className="text-xs mt-1" style={{ color: COLOR.goldText }}>The revision replaces the original's effect{REVISION.factor != null && REVISION.factor < 1 ? ` at ${Math.round(REVISION.factor * 100)}%` : ""}. Same window; you may change the posture and subject.</div>
+                </section>
+              )}
+              {revising && <div className="text-sm" style={{ fontWeight: 700, color: COLOR.redText }}>Revising: file before the window closes. <button onClick={() => { setRevising(null); setCommText(""); setPosture(null); setSubject(null); }} className="ml-2 px-2 py-1 rounded-lg text-xs" style={chip(false)}>Cancel</button></div>}
 
-            <div className="text-xs font-bold tracking-wide mb-0.5 opacity-70">POSTURE — what is YOUR statement trying to do?</div>
-            <div className="text-xs opacity-60 mb-1">This describes your own communiqué's intent — not the public mood. The press pool judges how well your text delivers on the posture you declare, and how that move lands with the public right now.</div>
-            <div className="flex flex-wrap gap-1 mb-3">
-              {POSTURES.map((p) => (
-                <button key={p} onClick={() => setPosture(p)}
-                  className="px-2.5 py-1.5 rounded text-sm font-bold"
-                  style={posture === p ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>{p}</button>
-              ))}
-            </div>
+              <section className="rounded-xl p-4" style={CARD}>
+                <Eyebrow>Posture: what is your statement trying to do?</Eyebrow>
+                <div className="text-xs mb-2" style={{ color: COLOR.muted }}>This describes your statement's intent, not the public mood. The press pool judges how well your text delivers on the posture you declare, and how that move lands with the public right now.</div>
+                <div className="flex flex-wrap gap-1.5 mb-4">
+                  {POSTURES.map((p) => <button key={p} onClick={() => setPosture(p)} aria-pressed={posture === p} className={CHIP} style={chip(posture === p)}>{p}</button>)}
+                </div>
 
-            <div className="text-xs font-bold tracking-wide mb-0.5 opacity-70">SUBJECT — who or what is your statement about? (choose one)</div>
-            <div className="text-xs opacity-60 mb-1">Every scored statement moves your credibility. Statements FOR or AGAINST a specific draft additionally move public opinion on that draft — weighted by your credibility.</div>
-            <div className="flex flex-wrap gap-1 mb-3">
-              <button onClick={() => setSubject({ type: "general" })}
-                className="px-2.5 py-1.5 rounded text-sm font-bold"
-                style={subject?.type === "general" ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>
-                The situation
-              </button>
-              {TEAMS.filter((t) => t !== team).map((t) => (
-                <button key={t} onClick={() => setSubject({ type: "team", team: t })}
-                  className="px-2.5 py-1.5 rounded text-sm font-bold"
-                  style={subject?.type === "team" && subject.team === t ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>
-                  {FLAGS[t]} {t}
+                <Eyebrow>Subject: who or what is it about? (choose one)</Eyebrow>
+                <div className="text-xs mb-2" style={{ color: COLOR.muted }}>Every scored statement moves your credibility. Statements for or against a draft also move public opinion on it, weighted by your credibility.</div>
+                <div className="flex flex-wrap gap-1.5 mb-4">
+                  <button onClick={() => setSubject({ type: "general" })} aria-pressed={subject?.type === "general"} className={CHIP} style={chip(subject?.type === "general")}>The situation</button>
+                  {TEAMS.filter((t) => t !== team).map((t) => {
+                    const on = subject?.type === "team" && subject.team === t;
+                    return <button key={t} onClick={() => setSubject({ type: "team", team: t })} aria-pressed={on} className={CHIP} style={chip(on)}>{FLAGS[t]} {t}</button>;
+                  })}
+                  {live.map((p) => ["for", "against"].map((stance) => {
+                    const on = subject?.type === "prop" && subject.id === p.id && subject.stance === stance;
+                    return (
+                      <button key={`${p.id}-${stance}`} onClick={() => setSubject({ type: "prop", id: p.id, stance })} aria-pressed={on} className={CHIP} style={chip(on, stance === "against")}>
+                        {stance === "for" ? "For" : "Against"} {p.team} draft
+                      </button>
+                    );
+                  }))}
+                </div>
+
+                <Eyebrow>Statement ({commText.length}/400)</Eyebrow>
+                <textarea value={commText} onChange={(e) => setCommText(e.target.value.slice(0, 400))} rows={5} aria-label="Statement"
+                  placeholder={MINISTRY[team].speaker + " states…"} className="w-full rounded-lg px-3 py-2 text-sm mb-3" style={DASH_INPUT} />
+
+                {/* Readiness checklist — visible before the button so the missing
+                    step is named rather than silently blocking the press. */}
+                <div className="text-xs mb-2 flex flex-wrap gap-x-4 gap-y-1">
+                  {[["posture", !!posture], ["subject", !!subject], [`text ${Math.min(commText.trim().length, 400)}/400`, commText.trim().length >= 20]].map(([text, ok]) => (
+                    <span key={text} style={{ color: ok ? COLOR.greenText : COLOR.redText, fontWeight: 600 }}>{ok ? "✓" : "○"} {text}</span>
+                  ))}
+                </div>
+                <button
+                  onClick={() => {
+                    if (!canAct) return setCommHint("Observer access is view-only; your delegate files for the team.");
+                    if (adopted) return setCommHint("The Protocol has been adopted; the press room is closed.");
+                    if (!winOpen) return setCommHint("No press window is open. Your draft is kept; file when one opens.");
+                    if (filedThisWindow && !revising) return setCommHint(`Already filed for window ${winN}.`);
+                    if (!commReady) return setCommHint("Not yet: " + commMissing.join("; ") + ".");
+                    setCommHint(""); fileCommunique();
+                  }}
+                  aria-busy={busy ? "true" : "false"} className="w-full py-3 rounded-lg"
+                  style={commReady && winOpen && (!filedThisWindow || revising) && !adopted && canAct ? BTN_PRIMARY : { ...BTN_PRIMARY, background: COLOR.muted }}>
+                  {busy ? "Filing" : revising ? "File revised statement" : filedThisWindow ? `Filed for window ${winN}` : winOpen ? "File statement" : "Wait for a press window"}
                 </button>
-              ))}
-              {live.map((p) => (
-                <React.Fragment key={p.id}>
-                  <button onClick={() => setSubject({ type: "prop", id: p.id, stance: "for" })}
-                    className="px-2.5 py-1.5 rounded text-sm font-bold"
-                    style={subject?.type === "prop" && subject.id === p.id && subject.stance === "for" ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>
-                    FOR {p.team} draft
-                  </button>
-                  <button onClick={() => setSubject({ type: "prop", id: p.id, stance: "against" })}
-                    className="px-2.5 py-1.5 rounded text-sm font-bold"
-                    style={subject?.type === "prop" && subject.id === p.id && subject.stance === "against" ? { background: RED, color: "white" } : { background: "white", border: `1px solid ${RED}`, color: RED }}>
-                    AGAINST {p.team} draft
-                  </button>
-                </React.Fragment>
-              ))}
-            </div>
+                {commHint && <div className="text-sm mt-2 rounded-lg px-3 py-2" role="alert" style={{ background: COLOR.redSoft, color: COLOR.redText }}>{commHint}</div>}
+                {observer && <div className="text-xs mt-2 text-center" style={{ color: COLOR.muted }}>View-only access: only your delegate files for the ministry.</div>}
+              </section>
 
-            <div className="text-xs font-bold tracking-wide mb-1 opacity-70">STATEMENT ({commText.length}/400)</div>
-            <textarea value={commText} onChange={(e) => setCommText(e.target.value.slice(0, 400))} rows={5}
-              placeholder={MINISTRY[team].speaker + " states…"}
-              className="w-full px-2 py-2 rounded border text-sm mb-3" style={{ borderColor: GOLD, background: "white" }} />
-
-            {/* Readiness checklist — visible before the button so the missing
-                step is named rather than silently blocking the press. */}
-            <div className="text-xs mb-2 flex flex-wrap gap-x-4 gap-y-1" style={{ fontFamily: MONO_FONT }}>
-              <span style={{ color: posture ? GREEN : RED }}>{posture ? "✓" : "○"} posture</span>
-              <span style={{ color: subject ? GREEN : RED }}>{subject ? "✓" : "○"} subject</span>
-              <span style={{ color: commText.trim().length >= 20 ? GREEN : RED }}>{commText.trim().length >= 20 ? "✓" : "○"} text {Math.min(commText.trim().length, 400)}/400</span>
-            </div>
-            <button
-              onClick={() => {
-                if (!canAct) return setCommHint("Observer access is view-only; your delegate files for the team.");
-                if (adopted) return setCommHint("The Protocol has been adopted; the press room is closed.");
-                if (!winOpen) return setCommHint("No press window is open. Your draft is kept; file when one opens.");
-                if (filedThisWindow && !revising) return setCommHint(`Already filed for window ${winN}.`);
-                if (!commReady) return setCommHint("Not yet: " + commMissing.join("; ") + ".");
-                setCommHint(""); fileCommunique();
-              }}
-              aria-busy={busy ? "true" : "false"}
-              className="w-full py-3 rounded font-bold"
-              style={{ background: commReady && winOpen && (!filedThisWindow || revising) && !adopted && canAct ? CHARCOAL : "#7a7a7a", color: GOLD }}>
-              {busy ? "Filing" : revising ? "File revised statement" : filedThisWindow ? `Filed for window ${winN}` : winOpen ? "File communiqué" : "Await press window"}
-            </button>
-            {commHint && <div className="text-sm mt-2 px-3 py-2 rounded" style={{ background: "#FBE9E4", color: RED, border: `1px solid ${RED}` }}>{commHint}</div>}
-            {observer && <div className="text-xs italic opacity-60 mt-2 text-center">View-only access — only your delegate files for the ministry.</div>}
-
-            {myComms.length > 0 && (
-              <div className="mt-4">
-                <div className="text-xs font-bold tracking-wide mb-1 opacity-70">YOUR MINISTRY'S RECORD</div>
-                {[...myComms].reverse().map((c) => (
-                  <div key={c.id} className="text-sm border-b py-1.5" style={{ borderColor: LIGHTGOLD }}>
-                    <div className="opacity-70 text-xs">W{c.window} · {c.posture} · re {c.subjectLabel}</div>
-                    <div>“{c.text}”</div>
-                    <div className="text-xs italic font-bold mt-0.5" style={{ color: c.scored && c.net <= -5 ? RED : CHARCOAL }}>
-                      {c.superseded ? "Superseded by your revision." : c.scored ? receptionLabel(c.net) : "The press pool is reading…"}{c.revisionOf && " (revised statement)"}
+              {myComms.length > 0 && (
+                <section className="rounded-xl p-4" style={CARD}>
+                  <Eyebrow>Your ministry's record</Eyebrow>
+                  {[...myComms].reverse().map((c) => (
+                    <div key={c.id} className="text-sm py-2.5" style={{ borderTop: `1px solid ${COLOR.line}` }}>
+                      <div className="text-xs" style={{ color: COLOR.muted }}>Window {c.window} · {c.posture} · re {c.subjectLabel}</div>
+                      <div>“{c.text}”</div>
+                      <div className="text-xs mt-0.5" style={{ fontWeight: 700, color: c.scored && c.net <= -5 ? COLOR.redText : COLOR.ink }}>
+                        {c.superseded ? "Superseded by your revision." : c.scored ? receptionLabel(c.net) : "The press pool is reading…"}{c.revisionOf && " (revised statement)"}
+                      </div>
+                      {c.scored && !c.superseded && c.read && <div className="text-xs mt-0.5" style={{ color: COLOR.muted }}>{c.read}</div>}
                     </div>
-                    {c.scored && !c.superseded && c.read && <div className="text-xs mt-0.5 opacity-80">{c.read}</div>}
+                  ))}
+                </section>
+              )}
+            </>}
+
+            {tab === "wire" && <>
+              {heading("Wire")}
+              {note("Breaking news and every other delegation's official statements, for your delegation's private review.")}
+              {wireItems.length === 0 && <div className="rounded-xl p-5" style={CARD}>Nothing on the wire yet.</div>}
+              {wireItems.map((w) => <WireItem key={w.id} item={w} />)}
+            </>}
+
+            {tab === "chat" && <>
+              {heading("Chat")}
+              <section className="rounded-xl p-4" style={CARD}>
+                <ChatPanel chans={chans} chat={chat} active={activeChan} setChanId={setChanId} unreadOf={unreadOf}
+                  me={team} text={chatText} setText={setChatText} send={sendChat} busy={chatBusy} err={chatErr} canAct={canAct} />
+              </section>
+            </>}
+
+            {tab === "calc" && <>
+              {heading("Calculator")}
+              {note("Test any package against your confidential preferences. Nothing here is shared or submitted.")}
+              <section className="rounded-xl p-4" style={CARD}>
+                <TermForm terms={calc} setTerms={setCalc} />
+                {calcScore && (
+                  <div className="rounded-lg p-4" style={{ background: COLOR.ink, color: COLOR.paper }}>
+                    <div className="flex flex-wrap items-baseline gap-x-3">
+                      <span style={{ fontFamily: MONO_FONT, fontWeight: 700, fontSize: 28, color: COLOR.gold }}>{worth(calc)}</span>
+                      <span className="text-sm">of 100 if adopted{walkAway > 0 ? ` · walk-away ${walkAway}` : ""}</span>
+                    </div>
+                    <div className="text-xs mb-2" style={{ color: COLOR.onDarkSoft }}>
+                      {isMed
+                        ? `Your preferences are worth ${Math.round((1 - S.scoring.mediatorClosureShare) * 100)} of the 100; closing any deal is worth the other ${Math.round(S.scoring.mediatorClosureShare * 100)}. `
+                        : ""}Final score = {DEAL_W_PCT}% deal + {CRED_W_PCT}% credibility. Points by issue ({calcScore.total} of {maxScoreFor(team)}):
+                    </div>
+                    <div className="grid sm:grid-cols-2 gap-x-5 text-sm">
+                      {calcScore.parts.map(([n, v, mx]) => (
+                        <div key={n} className="flex justify-between gap-2 py-1" style={{ borderBottom: "1px solid #3a4142" }}>
+                          <span>{n}</span><span style={{ fontFamily: MONO_FONT, fontWeight: 700, color: v === mx ? COLOR.gold : v === 0 ? "#ff8a70" : COLOR.paper }}>{v}/{mx}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            </>}
+          </main>
+
+          {tab === "table" && (
+            <aside className="flex flex-col gap-4" style={{ flex: "1 1 15rem", maxWidth: "min(100%, 22rem)" }}>
+              {home && (
+                <section className="rounded-xl p-4" style={CARD}>
+                  <Eyebrow>Your home audience</Eyebrow>
+                  <div style={{ fontWeight: 600 }}>{home.label}</div>
+                  <div className="text-sm">{domesticMoodText(team, (pub.domestic || {})[team])}</div>
+                </section>
+              )}
+              <section className="rounded-xl p-4 flex flex-col gap-3" style={CARD}>
+                <Eyebrow>Latest on the wire</Eyebrow>
+                {wireItems.length === 0 && <div className="text-sm">Nothing yet.</div>}
+                {wireItems.slice(0, 2).map((w) => (
+                  <div key={w.id}>
+                    <div style={{ fontFamily: MONO_FONT, fontSize: 11, fontWeight: 700, color: w.ts > seenWireTs ? COLOR.redText : COLOR.muted }}>
+                      {w.kind === "inject" ? w.tag : MINISTRY[w.team].wire}{w.ts > seenWireTs ? " · NEW" : ""}
+                    </div>
+                    <div className="text-sm" style={{ fontWeight: 600 }}>{w.kind === "inject" ? w.title : `“${w.text}”`}</div>
                   </div>
                 ))}
-              </div>
-            )}
-          </div>
-        )}
+                {wireItems.length > 0 && <button onClick={() => goTab("wire")} className="text-sm self-start" style={TEXT_LINK}>Read all {wireItems.length} dispatch{wireItems.length === 1 ? "" : "es"}</button>}
+              </section>
+            </aside>
+          )}
+        </div>
+      </div>
 
-        {tab === "wire" && (
-          <div className="space-y-3">
-            <div className="text-sm opacity-75 mb-1">The diplomatic wire — breaking news and world events, plus every delegation's official statements, for your delegation's private review.</div>
-            {wireItems.length === 0 && <div className="opacity-60 italic text-sm">Nothing on the wire yet.</div>}
-            {wireItems.map((w) => w.kind === "inject" ? (
-              <div key={w.id} className="p-3 rounded" style={w.moodShift ? { background: RED, color: PAPER, borderLeft: `4px solid ${PAPER}` } : { background: "white", borderLeft: `4px solid ${GOLD}`, border: `1px solid ${LIGHTGOLD}` }}>
-                <div className="text-xs tracking-widest pz-label font-bold" style={{ color: w.moodShift ? PAPER : "#a07800", fontFamily: MONO_FONT }}>{w.tag}{w.moodShift ? "" : " · NEWS"}</div>
-                <div className="font-bold text-sm mt-0.5">{w.title}</div>
-                <div className="text-sm opacity-85 mt-1">{w.body}</div>
-                {w.reaction && <div className="text-sm mt-1 italic" style={{ color: PAPER, opacity: 0.92 }}><span className="text-xs pz-label not-italic" style={{ letterSpacing: "0.14em", color: GOLD }}>HOW IT'S PLAYING</span> {w.reaction}</div>}
-              </div>
-            ) : (
-              <div key={w.id} className="p-3 rounded" style={{ background: "#101314", color: PAPER, borderLeft: `4px solid ${w.net <= -5 ? RED : GOLD}` }}>
-                <div className="text-xs tracking-widest pz-label" style={{ color: GOLD, fontFamily: MONO_FONT }}>
-                  {FLAGS[w.team]} {MINISTRY[w.team].wire} · {w.posture.toUpperCase()} · re: {w.subjectLabel}
-                </div>
-                <div className="text-sm mt-1">“{w.text}”</div>
-                <div className="text-xs mt-1 italic font-bold" style={{ color: w.net <= -5 ? "#ff8a70" : GOLD }}>{receptionLabel(w.net)}</div>
-              </div>
+      {/* Phones: a bar along the bottom, with the less used tabs behind "More". */}
+      <nav aria-label="Sections" className="md:hidden fixed bottom-0 left-0 right-0 z-30" style={{ background: COLOR.surface, borderTop: `1px solid ${COLOR.line}` }}>
+        {moreOpen && (
+          <div className="flex flex-col p-2" style={{ borderBottom: `1px solid ${COLOR.line}` }}>
+            {navItems.filter(([k]) => behindMore.includes(k)).map(([k, long, , n]) => (
+              <button key={k} onClick={() => goTab(k)} aria-current={tab === k ? "true" : undefined}
+                className="flex items-center justify-between rounded-lg px-3 py-3 text-left" style={{ background: tab === k ? COLOR.goldSoft : "transparent", color: COLOR.ink }}>
+                <span>{long}</span>{badge(n)}
+              </button>
             ))}
           </div>
         )}
-
-        {tab === "chat" && (
-          <ChatPanel chans={chans} chat={chat} active={activeChan} setChanId={setChanId} unreadOf={unreadOf}
-            me={team} text={chatText} setText={setChatText} send={sendChat} busy={chatBusy} err={chatErr} canAct={canAct} />
-        )}
-
-        {tab === "calc" && (
-          <div>
-            <div className="text-sm mb-3 opacity-75">Test any hypothetical package against your confidential preferences. Nothing here is shared or submitted.</div>
-            <TermForm terms={calc} setTerms={setCalc} />
-            {calcScore && (
-              <div className="p-3 rounded" style={{ background: CHARCOAL, color: PAPER }}>
-                <div className="text-2xl font-bold" style={{ color: GOLD }}>{calcScore.total} / {MAX_SCORE}</div>
-                {isMed && <div className="text-xs mb-1" style={{ color: LIGHTGOLD }}>Deal component = this ÷ {MAX_SCORE} × {Math.round((1 - S.scoring.mediatorClosureShare) * 100)}, plus {Math.round(S.scoring.mediatorClosureShare * 100)} if a deal closes. Final = {DEAL_W_PCT}% deal + {CRED_W_PCT}% credibility.</div>}
-                {!isMed && <div className="text-xs mb-1" style={{ color: LIGHTGOLD }}>Final score = {DEAL_W_PCT}% deal outcome + {CRED_W_PCT}% public credibility.</div>}
-                <div className="grid grid-cols-2 gap-x-4 text-sm mt-1">
-                  {calcScore.parts.map(([n, v, mx]) => (
-                    <div key={n} className="flex justify-between border-b py-0.5" style={{ borderColor: "#3a4142" }}>
-                      <span className="opacity-80">{n}</span><span className="tabular-nums font-bold" style={{ color: v === mx ? GOLD : v === 0 ? "#ff8a70" : PAPER }}>{v}/{mx}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-      </div>
-      </div>
+        <div className="grid grid-cols-5 px-1 pb-2">
+          {[...navItems.filter(([k]) => !behindMore.includes(k)), ["more", "More", "More", chatUnread]].map(([k, , short, n]) => {
+            const on = k === "more" ? moreOpen || behindMore.includes(tab) : tab === k && !moreOpen;
+            return (
+              <button key={k} onClick={() => (k === "more" ? setMoreOpen((o) => !o) : goTab(k))}
+                aria-current={k !== "more" && tab === k ? "true" : undefined} aria-expanded={k === "more" ? moreOpen : undefined}
+                className="relative flex items-center justify-center py-3 text-xs"
+                style={{ background: "transparent", color: on ? COLOR.ink : COLOR.muted, fontWeight: on ? 700 : 500, borderRadius: 0, borderTop: `3px solid ${on ? COLOR.gold : "transparent"}` }}>
+                <span>{short}</span>{n ? <span className="absolute" style={{ top: 0, right: 2, transform: "scale(0.85)" }}>{badge(n)}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }
