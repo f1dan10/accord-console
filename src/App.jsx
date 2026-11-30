@@ -198,8 +198,8 @@ const LIGHTGOLD = "#FDE7B6";
 const CHARCOAL = "#25292a";
 const DEEP = "#191d1e";
 const PAPER = "#FAF7F0";
-const RED = "#C1442E";
-const GREEN = "#367C60";        // v9: resolved/positive on light grounds (4.66:1)
+const RED = "#B23A26";
+const GREEN = "#2F6F55";        // resolved/positive on light grounds
 const GREEN_DARK = "#46A07C";   // v9: resolved/positive on dark grounds (4.60:1)
 const PLATE = "#FFFDF8";        // v9: resting control surface
 
@@ -1040,17 +1040,6 @@ function SeatToggle({ team, value, onToggle }) {
   );
 }
 
-function CredBar({ team, val, dark }) {  return (
-    <div className="flex items-center gap-2">
-      <span className="text-lg w-7">{FLAGS[team]}</span>
-      <span className="text-xs w-16 font-bold" style={{ color: dark ? PAPER : CHARCOAL }}>{team}</span>
-      <div className="flex-1 h-3 rounded-full overflow-hidden" style={{ background: dark ? "#31383a" : "#e8e2d4" }}>
-        <div className="h-full rounded-full" style={{ width: `${val}%`, background: val >= 50 ? GOLD : RED, transition: "width 0.8s" }} />
-      </div>
-      <span className="text-xs w-7 text-right tabular-nums font-bold" style={{ color: dark ? PAPER : CHARCOAL }}>{val}</span>
-    </div>
-  );
-}
 
 /* ================= PROJECTOR ================= */
 function Projector({ sh }) {
@@ -1354,20 +1343,18 @@ function PlayersPanel({ game, aiCtl }) {
   };
 
   return (
-    <div className="mt-3 p-4 rounded" style={{ background: PLATE, textAlign: "left" }}>
+    <div className="rounded-xl p-4 sm:p-5 text-sm" style={{ ...CARD, textAlign: "left" }}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mb-3">
-        <h3 className="font-bold tracking-wide" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>
-          PLAYERS <span className="font-normal text-xs opacity-60">{game.title}</span>
-        </h3>
+        <h2 style={H2}>Players <span className="text-xs" style={{ fontWeight: 400, color: COLOR.muted }}>{game.title}</span></h2>
         <div className="flex items-center gap-2">
-          <span className="text-xs pz-label" style={{ opacity: 0.7 }}>JOIN CODE</span>
-          <span className="px-3 py-1 rounded font-bold text-xl" style={{ background: CHARCOAL, color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.12em" }}>
+          <span className="text-xs pz-label" style={{ opacity: 0.7 }}>Join code</span>
+          <span className="px-3 py-1 rounded-lg font-bold text-xl" style={{ background: CHARCOAL, color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.12em" }}>
             {game.code.toUpperCase()}
           </span>
         </div>
         <div className="text-sm" style={{ marginLeft: "auto" }}>
           {members === null ? "Loading players…" : `${list.length} joined`}
-          {waiting.length > 0 && <span className="ml-2 px-2 py-0.5 rounded text-xs font-bold" style={{ background: RED, color: PAPER }}>{waiting.length} waiting for a delegation</span>}
+          {waiting.length > 0 && <span className="ml-2 px-2 py-0.5 rounded-lg text-xs font-bold" style={{ background: RED, color: PAPER }}>{waiting.length} waiting for a delegation</span>}
         </div>
       </div>
 
@@ -1375,15 +1362,15 @@ function PlayersPanel({ game, aiCtl }) {
         {TEAMS.map((t) => {
           const n = countIn(t), ai = aiCtl[t] === "ai";
           return (
-            <span key={t} className="text-xs px-2 py-1 rounded" style={{ background: "white", fontFamily: MONO_FONT, color: !ai && n === 0 ? RED : CHARCOAL }}>
+            <span key={t} className="text-xs px-2 py-1 rounded-lg" style={{ background: COLOR.paper, fontFamily: MONO_FONT, color: !ai && n === 0 ? RED : CHARCOAL }}>
               {FLAGS[t]} {t} · {n} {ai ? "· AI seat" : n === 0 ? "· nobody yet" : ""}
             </span>
           );
         })}
-        <span className="text-xs px-2 py-1 rounded" style={{ background: "white", fontFamily: MONO_FONT }}>Observers · {countIn(OBSERVER)}</span>
+        <span className="text-xs px-2 py-1 rounded-lg" style={{ background: COLOR.paper, fontFamily: MONO_FONT }}>Observers · {countIn(OBSERVER)}</span>
         {waiting.length > 0 && (
           <button onClick={spread} disabled={spreading} aria-busy={spreading ? "true" : "false"}
-            className="px-3 py-1 rounded font-bold text-xs" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
+            className="px-3 py-1 rounded-lg font-bold text-xs" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
             Spread waiting students across human delegations
           </button>
         )}
@@ -1397,14 +1384,14 @@ function PlayersPanel({ game, aiCtl }) {
           {list.map((m) => {
             const seat = seatOf(m);
             return (
-              <div key={m.userId} className="flex items-center gap-2 px-2.5 py-1.5 rounded" style={{ background: "white", border: seat ? "1px solid transparent" : `1px solid ${RED}` }}>
+              <div key={m.userId} className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg" style={{ background: COLOR.paper, border: seat ? "1px solid transparent" : `1px solid ${RED}` }}>
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-bold truncate" style={{ fontFamily: BODY_HI }}>{m.name}</div>
                   <div className="text-xs truncate" style={{ opacity: 0.6 }}>{m.email}</div>
                 </div>
                 <select value={seat || ""} disabled={m.userId in pendingSeat} aria-label={`Delegation for ${m.name}`}
                   onChange={(e) => assign(m.userId, e.target.value || null)}
-                  className="text-sm px-2 py-1 rounded" style={{ background: PAPER, color: CHARCOAL, border: "1px solid #c9c4b8", maxWidth: 170 }}>
+                  className="text-sm px-2 py-1 rounded-lg" style={{ ...DASH_INPUT, maxWidth: 170 }}>
                   <option value="">— Unassigned —</option>
                   {TEAMS.map((t) => <option key={t} value={t}>{FLAGS[t]} {DELEG[t].name}{aiCtl[t] === "ai" ? " (AI seat)" : ""}</option>)}
                   <option value={OBSERVER}>Observer (projector view)</option>
@@ -1470,13 +1457,13 @@ function SideNav({ groups, badges }) {
   const [active, jump] = useScrollSpy(ids);
   return (
     <nav aria-label="Console sections" className="hidden lg:block shrink-0 pz-sidenav"
-      style={{ width: "13.5rem", position: "sticky", top: "3.6rem", alignSelf: "flex-start", maxHeight: "calc(100vh - 3.6rem)", overflowY: "auto", padding: "1rem 0.75rem", textAlign: "left" }}>
+      style={{ width: "13.5rem", position: "sticky", top: "4.2rem", alignSelf: "flex-start", maxHeight: "calc(100vh - 4.2rem)", overflowY: "auto", padding: "1.25rem 0.75rem", textAlign: "left" }}>
       {groups.map(([label, items]) => (
         <div key={label} className="mb-4">
           <div className="text-xs pz-label mb-1 px-2" style={{ opacity: 0.6, letterSpacing: "0.12em" }}>{label.toUpperCase()}</div>
           {items.map(([id, text]) => (
             <button key={id} onClick={() => jump(id)} aria-current={active === id ? "true" : undefined}
-              className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded text-sm"
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-sm"
               style={{ boxShadow: "none", textAlign: "left", fontFamily: BODY_HI,
                 background: active === id ? CHARCOAL : "transparent", color: active === id ? GOLD : CHARCOAL }}>
               <span>{text}</span>
@@ -1486,6 +1473,213 @@ function SideNav({ groups, badges }) {
         </div>
       ))}
     </nav>
+  );
+}
+
+const SubHead = ({ children, note }) => (
+  <div className="mb-2">
+    <h3 style={{ margin: 0, fontSize: "0.9rem", letterSpacing: 0, color: COLOR.ink }}>{children}</h3>
+    {note && <div className="text-xs" style={{ color: COLOR.muted }}>{note}</div>}
+  </div>
+);
+
+/* ---- The three cards at the top of the console: what needs attention now ---- */
+const NOW_CARD = "rounded-xl p-4 flex flex-col gap-2";
+const cardLabel = (text, color = COLOR.muted) => <div style={{ fontSize: 12, fontWeight: 600, color }}>{text}</div>;
+
+function NextCard({ item, hasSchedule, auto, text, dueIn, busy, onFire, onSkip, onInjects }) {
+  const inject = item && scheduleKind(item) === "inject" ? INJECT_LIB.find((x) => x.id === item.inject) : null;
+  const shifts = inject?.domesticShift ? Object.entries(inject.domesticShift).map(([t, m]) => `${t} → ${m}`).join(", ") : "";
+  return (
+    <section className={NOW_CARD} style={CARD}>
+      {item ? <>
+        {cardLabel(`Next on the schedule · ${dueIn > 0 ? `in ${fmt(dueIn)}` : "due now"}${auto ? "" : " · manual"}`)}
+        <div style={{ fontSize: 16, fontWeight: 600 }}>{text}</div>
+        {inject?.mood && <div className="text-sm" style={{ color: COLOR.muted }}>Shifts the public mood to {inject.mood}.</div>}
+        {shifts && <div className="text-sm" style={{ color: COLOR.goldText }}>Set home mood by hand: {shifts}</div>}
+        <div className="flex gap-2 mt-auto pt-1">
+          <button onClick={onFire} disabled={busy} className={BTN} style={BTN_PRIMARY}>Fire now</button>
+          <button onClick={onSkip} disabled={busy} className={BTN} style={BTN_SECONDARY}>Skip</button>
+        </div>
+      </> : <>
+        {cardLabel(hasSchedule ? "Schedule" : "News")}
+        <div style={{ fontSize: 16, fontWeight: 600 }}>{hasSchedule ? "Every scheduled item has run" : "This scenario has no schedule"}</div>
+        <button onClick={onInjects} className={`${BTN} self-start mt-auto`} style={BTN_SECONDARY}>Go to news injects</button>
+      </>}
+    </section>
+  );
+}
+
+function PressCard({ win, open, left, comms, auto, busy, onOpen, onClose }) {
+  const filed = TEAMS.filter((t) => comms.some((c) => c.team === t && c.window === win.n));
+  const more = win.n < TOTAL_WINDOWS;
+  return (
+    <section className={NOW_CARD} style={win.open ? { background: COLOR.goldSoft, border: `1px solid ${COLOR.gold}` } : CARD}>
+      {win.open ? <>
+        {cardLabel(`Press window ${win.n} of ${TOTAL_WINDOWS} · ${open ? "open" : "time is up"}`, COLOR.goldText)}
+        <div className="flex items-baseline gap-2">
+          <span style={{ fontFamily: MONO_FONT, fontWeight: 700, fontSize: 28 }}>{fmt(open ? left : 0)}</span>
+          <span className="text-sm">left · {filed.length} of {TEAMS.length} filed</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5 text-xs">
+          {TEAMS.map((t) => (
+            <span key={t} className="px-2 py-1 rounded-md" style={{ fontWeight: 600, ...(filed.includes(t) ? { background: COLOR.ink, color: COLOR.paper } : { border: `1px dashed ${COLOR.goldText}`, color: COLOR.goldText }) }}>
+              {t}{filed.includes(t) ? "" : ", waiting"}
+            </span>
+          ))}
+        </div>
+        <div className="text-sm" style={{ color: COLOR.goldText }}>
+          {auto ? "The schedule closes it when time expires." : "Close it yourself when time expires."} Non-filers lose {MISSED_FILING_PENALTY} credibility.
+        </div>
+        <button onClick={onClose} disabled={busy} className={`${BTN} self-start mt-auto`} style={BTN_PRIMARY}>Close window (penalize non-filers)</button>
+      </> : <>
+        {cardLabel(`Press windows · ${win.n} of ${TOTAL_WINDOWS} used`)}
+        <div style={{ fontSize: 16, fontWeight: 600 }}>{more ? "No window is open" : "All windows have been used"}</div>
+        <button onClick={onOpen} disabled={busy || !more} className={`${BTN} self-start mt-auto`} style={BTN_PRIMARY}>Open window {Math.min(win.n + 1, TOTAL_WINDOWS)}</button>
+      </>}
+    </section>
+  );
+}
+
+function LeadCard({ props, endo, adoptedId }) {
+  const live = props.filter((p) => p.active);
+  const draft = (adoptedId && props.find((p) => p.id === adoptedId)) || leadingProposal(props, endo)?.p;
+  if (!draft) {
+    return (
+      <section className={NOW_CARD} style={CARD}>
+        {cardLabel("Drafts")}
+        <div style={{ fontSize: 16, fontWeight: 600 }}>Nothing on the table yet</div>
+      </section>
+    );
+  }
+  const yes = TEAMS.filter((t) => t === draft.team || endorserList(endo, draft.id).includes(t));
+  const holding = TEAMS.filter((t) => !yes.includes(t));
+  return (
+    <section className={NOW_CARD} style={CARD}>
+      {cardLabel(adoptedId === draft.id ? "Adopted draft" : `Leading draft · ${live.length} on the table`)}
+      <div style={{ fontSize: 16, fontWeight: 600 }}>{FLAGS[draft.team]} Draft by {draft.team}</div>
+      <div className="text-sm" style={{ color: COLOR.muted }}>{ISSUES.map((i) => i.options[draft.terms[i.id]]).filter(Boolean).join(" · ")}</div>
+      <div className="flex items-center gap-3 mt-auto">
+        <div className="flex-1 rounded-full" style={{ height: 10, background: COLOR.line }}>
+          <div className="rounded-full" style={{ height: 10, width: `${(yes.length / TEAMS.length) * 100}%`, background: COLOR.green }} />
+        </div>
+        <span style={{ fontWeight: 600 }}>{yes.length} of {TEAMS.length} endorsed</span>
+      </div>
+      {holding.length > 0 && <div className="text-sm" style={{ color: COLOR.muted }}>Holding out: {holding.join(", ")}</div>}
+    </section>
+  );
+}
+
+/* The schedule along the session: filled = done, gold = next. */
+const KIND_CODE = { inject: "I", window: "P", announce: "A", note: "N" };
+function Timeline({ items, fired, next, minutes, rem, label }) {
+  const span = Math.max(minutes, ...items.map((it) => it.at), 1);
+  const at = (left) => `${2 + ((span - Math.min(span, Math.max(0, left))) / span) * 96}%`;
+  return (
+    <div className="mb-3">
+      <div className="relative" style={{ height: 58 }}>
+        <div className="absolute rounded-full" style={{ left: 0, right: 0, top: 11, height: 4, background: COLOR.line }} />
+        <div className="absolute rounded-full" style={{ left: 0, width: at(rem / 60000), top: 11, height: 4, background: COLOR.ink }} />
+        {items.map((it) => {
+          const done = fired.includes(it.id), isNext = next?.id === it.id;
+          return (
+            <div key={it.id} className="absolute flex flex-col items-center gap-1.5" style={{ top: 0, left: at(it.at), width: 0 }}>
+              <span title={`${it.at}:00 · ${label(it)}`} className="flex shrink-0 items-center justify-center rounded-full" style={{
+                width: 26, height: 26, fontFamily: MONO_FONT, fontWeight: 700, fontSize: 11,
+                background: done ? COLOR.ink : isNext ? COLOR.gold : COLOR.surface, color: done ? COLOR.paper : COLOR.ink,
+                border: `2px solid ${done || isNext ? COLOR.ink : COLOR.field}`,
+              }}>{KIND_CODE[scheduleKind(it)]}</span>
+              <span style={{ fontSize: 11, color: COLOR.muted, whiteSpace: "nowrap" }}>{it.at}:00</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-x-4 text-xs" style={{ color: COLOR.muted }}>
+        <span>I inject</span><span>P press window</span><span>A announcement</span><span>N note</span><span>Filled = done · gold = next</span>
+      </div>
+    </div>
+  );
+}
+
+/* Standings and each delegation's state in one table, ordered by final score. */
+function DelegationTable({ props, endo, flags, pub, comms, clock, rem, seats, winOpen, awaiting }) {
+  const adopted = flags.adoptedId ? props.find((p) => p.id === flags.adoptedId) : null;
+  const lead = leadingProposal(props, endo);
+  const basis = adopted || lead?.p;
+  const collapsed = flags.collapsed || (!adopted && rem === 0 && clock.endsAt);
+  const rows = TEAMS.map((t) => {
+    const cred = pub.cred[t] ?? S.scoring.startCred;
+    const deal = basis ? dealPct(t, basis.terms, !!adopted) : 0;
+    const final = collapsed && !adopted
+      ? Math.round(S.scoring.dealWeight * noDealPct(t) + S.scoring.credWeight * cred)
+      : basis ? Math.round(S.scoring.dealWeight * deal + S.scoring.credWeight * cred) : 0;
+    return { t, cred, deal, final };
+  }).sort((a, b) => b.final - a.final || b.cred - a.cred);
+  const status = adopted ? `Adopted: ${adopted.team} draft`
+    : collapsed ? "Collapsed: no agreement"
+    : basis ? `In progress, scored against the leading draft (${basis.team})`
+    : "In progress, no drafts tabled";
+  const tag = (text, bg, fg) => <span key={text} className="rounded-md px-2 py-0.5 text-xs whitespace-nowrap" style={{ background: bg, color: fg, fontWeight: 600 }}>{text}</span>;
+  const statusOf = (t) => {
+    const out = [];
+    if (adopted) out.push(tag("Adopted", COLOR.greenSoft, COLOR.greenText));
+    else if (basis) {
+      if (basis.team === t) out.push(tag("Proposer", COLOR.line, COLOR.ink));
+      else if (endorserList(endo, basis.id).includes(t)) out.push(tag("Endorsed", COLOR.greenSoft, COLOR.greenText));
+      else if (pendingList(endo, basis.id).includes(t)) out.push(tag("Reaffirm", COLOR.goldSoft, COLOR.goldText));
+      else out.push(tag("Holding out", COLOR.redSoft, COLOR.redText));
+    }
+    if (winOpen && !comms.some((c) => c.team === t && c.window === pub.window.n)) out.push(tag("Not filed", COLOR.goldSoft, COLOR.goldText));
+    if (awaiting.includes(t)) out.push(tag("Awaiting reply", COLOR.red, "#fff"));
+    return out;
+  };
+  const cell = "px-2 py-2.5";
+  return (
+    <Panel id="sec-standings" title="Delegations" actions={<span className="text-xs" style={{ color: collapsed && !adopted ? COLOR.redText : COLOR.muted }}>{status}</span>}>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left" style={{ borderCollapse: "collapse", minWidth: "46rem", fontSize: 13 }}>
+          <thead>
+            <tr style={{ color: COLOR.muted, fontSize: 12 }}>
+              {["Delegation", "Seat", basis ? "Deal score (line = walk-away)" : "Deal score", "Credibility", "Home mood", `Final (${DEAL_W_PCT}/${CRED_W_PCT})`, "Status"].map((h) => <th key={h} scope="col" className={cell}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, n) => {
+              const walk = noDealPct(r.t), mood = (pub.domestic || {})[r.t];
+              return (
+                <tr key={r.t} style={{ borderTop: `1px solid ${COLOR.line}` }}>
+                  <th scope="row" className={cell} style={{ fontWeight: 600 }}>
+                    <span className="inline-block" style={{ width: "1.6em", color: COLOR.muted, fontFamily: MONO_FONT }}>{n + 1}</span>
+                    {FLAGS[r.t]} {r.t}{MEDIATORS.includes(r.t) && <span style={{ fontWeight: 400, color: COLOR.muted }}> (mediator)</span>}
+                  </th>
+                  <td className={cell} style={{ color: COLOR.muted }}>{seats[r.t] === "ai" ? "AI" : "Human"}</td>
+                  <td className={cell}>
+                    {basis ? (
+                      <div className="flex items-center gap-2">
+                        <div className="relative rounded-full" style={{ width: 130, height: 8, background: COLOR.line }}>
+                          <div className="rounded-full" style={{ height: 8, width: `${r.deal}%`, background: r.deal > walk ? COLOR.green : COLOR.red }} />
+                          {walk > 0 && <div title={`Walk-away ${walk}`} className="absolute" style={{ top: -4, left: `${walk}%`, width: 2, height: 16, background: COLOR.ink }} />}
+                        </div>
+                        <b style={{ fontFamily: MONO_FONT }}>{r.deal}</b>
+                        <span className="text-xs whitespace-nowrap" style={{ color: COLOR.muted }}>{r.deal > walk ? "above" : "at or below"} walk-away</span>
+                      </div>
+                    ) : "—"}
+                  </td>
+                  <td className={cell} style={{ fontFamily: MONO_FONT, fontWeight: 700, color: r.cred >= 50 ? COLOR.ink : COLOR.redText }}>{r.cred}</td>
+                  <td className={cell}>{domesticOf(r.t) ? mood || "Baseline" : "—"}</td>
+                  <td className={cell} style={{ fontFamily: MONO_FONT, fontWeight: 700, fontSize: 15 }}>{basis || collapsed ? r.final : "—"}</td>
+                  <td className={cell}><div className="flex flex-wrap gap-1">{statusOf(r.t)}</div></td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="text-xs mt-2" style={{ color: COLOR.muted }}>Statements filed: {TEAMS.map((t) => `${t} ${comms.filter((c) => c.team === t).length}`).join(" · ")}</div>
+      {collapsed && !adopted && (
+        <div className="text-xs mt-1" style={{ color: COLOR.redText }}>No deal: all final scores are zero. The credibility column still shows who won the public argument; use it in the debrief.</div>
+      )}
+    </Panel>
   );
 }
 
@@ -2052,248 +2246,203 @@ function Facilitator({ sh, game, onExit }) {
 
   const firedIds = new Set(injects.map((j) => String(j.id).split("-")[0]));
   /* Delegations whose latest message to the gamemaster has no reply yet. */
-  const awaitingN = TEAMS.filter((t) => { const th = gmThreads[t] || []; const lt = [...th].reverse().find((m) => m.from === "team"); return lt && !th.some((m) => m.from === "gm" && m.ts > lt.ts); }).length;
   const navGroups = [
-    ["Run the game", [["sec-clock", "Clock and session"], schedItems.length ? ["pz-schedule", "Schedule"] : null, ["sec-injects", "Injects"], ["pz-messages", "Messages"], ["pz-chat", "Chat monitor"]].filter(Boolean)],
-    ["Watch", [["sec-standings", "Standings"], ["pz-injects", "Filings"], ["sec-cred", "Credibility and mood"]]],
-    ["Manage", [game ? ["sec-players", "Players"] : null, ["sec-seats", "Seats and overrides"], designer ? ["sec-calibration", "Calibration"] : null].filter(Boolean)],
+    ["Run", [["sec-now", "Now"], ["sec-clock", "Clock"], schedItems.length ? ["pz-schedule", "Schedule"] : null, ["pz-messages", "Messages"], ["sec-injects", "Injects"]].filter(Boolean)],
+    ["Watch", [["sec-standings", "Delegations"], ["pz-injects", "Filings"], ["pz-chat", "Chat monitor"], ["sec-cred", "Mood and credibility"]]],
+    ["Manage", [game ? ["sec-players", "Players"] : null, ["sec-seats", "Seats and overrides"], ["sec-end", "End or export"], designer ? ["sec-calibration", "Calibration"] : null].filter(Boolean)],
   ];
+  const awaiting = TEAMS.filter((t) => { const th = gmThreads[t] || []; const lt = [...th].reverse().find((m) => m.from === "team"); return lt && !th.some((m) => m.from === "gm" && m.ts > lt.ts); });
+  const awaitingN = awaiting.length;
+  const jumpTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
-    <div className="min-h-screen" style={{ background: PAPER, color: CHARCOAL, fontFamily: BODY_FONT, textAlign: "left" }}>
+    <div className="ac min-h-screen" style={{ background: PAPER, color: CHARCOAL, fontFamily: BODY_FONT, fontSize: 14, lineHeight: 1.45, textAlign: "left", colorScheme: "light" }}>
       {gmNote && (
-        <div className="fixed left-1/2 z-50 px-4 py-2 rounded font-bold text-sm" role="status"
+        <div className="fixed left-1/2 z-50 px-4 py-2 rounded-lg font-bold text-sm" role="status"
           style={{ top: 12, transform: "translateX(-50%)", background: gmNote.kind === "err" ? RED : CHARCOAL, color: gmNote.kind === "err" ? PAPER : GOLD, fontFamily: BODY_HI, maxWidth: "90vw" }}>
           {gmNote.kind === "err" ? "✕ " : "✓ "}{gmNote.text}
         </div>
       )}
       {busy && (
-        <div className="fixed right-4 z-50 px-3 py-1 rounded text-xs" style={{ top: 12, background: LIGHTGOLD, color: CHARCOAL, fontFamily: MONO_FONT }}>working: {busy}…</div>
+        <div className="fixed right-4 z-50 px-3 py-1 rounded-lg text-xs" style={{ top: 12, background: LIGHTGOLD, color: CHARCOAL, fontFamily: MONO_FONT }}>working: {busy}…</div>
       )}
-      <div className="sticky top-0 z-30 flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2"
-        style={{ background: CHARCOAL, color: PAPER, borderBottom: `3px solid ${GOLD}` }}>
-        <span className="text-2xl font-bold tabular-nums" style={{ color: rem < 600000 ? "#ff8a70" : GOLD, fontFamily: MONO_FONT }}>{fmt(rem)}</span>
-        <span className="text-xs font-bold" style={{ fontFamily: MONO_FONT, color: flags.paused ? "#ff8a70" : clock.running ? "#4caf7d" : "#ff8a70" }}>
-          {flags.paused ? "SESSION PAUSED" : clock.running ? "RUNNING" : "STOPPED"}</span>
-        {flags.paused
-          ? <button onClick={resumeSession} disabled={!!busy} className="px-3 py-1 rounded font-bold text-sm" style={{ background: GOLD, color: CHARCOAL }}>▶ Resume session</button>
-          : clock.running
-            ? <button onClick={pauseSession} disabled={!!busy} className="px-3 py-1 rounded font-bold text-sm" style={{ background: PAPER, color: CHARCOAL }}>❚❚ Pause session</button>
-            : <button onClick={() => act("Start", start)} disabled={!!busy || rem <= 0} className="px-3 py-1 rounded font-bold text-sm" style={{ background: GOLD, color: CHARCOAL }}>▶ Start clock</button>}
-        <span className="text-xs px-2 py-1 rounded" style={winOpen ? { background: GREEN, color: "white", fontWeight: 700 } : { background: "#3a4142", color: PAPER }}>
-          {winOpen ? `Press window ${pub.window.n} open · ${fmt(pub.window.endsAt - now)}` : `Press windows ${pub.window.n}/${TOTAL_WINDOWS} used`}</span>
-        {schedNext && <span className="text-xs" style={{ opacity: 0.85 }}>Next{schedAuto ? "" : " (manual)"}: {({ inject: `inject ${schedNext.inject}`, window: "press window", announce: "announcement", note: "facilitator note" })[scheduleKind(schedNext)]} at {schedNext.at}:00</span>}
-        {awaitingN > 0 && <button onClick={() => { const el = document.getElementById("pz-messages"); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }); }}
-          className="px-2 py-1 rounded text-xs font-bold" style={{ background: RED, color: PAPER }}>● {awaitingN} awaiting your reply</button>}
-        <span className="inline-flex items-center gap-3" style={{ marginLeft: "auto" }}>
-          <span className="text-xs hidden md:inline" style={{ opacity: 0.6 }}>Facilitator · {S.meta.title}</span>
+      <header className="sticky top-0 z-30 flex flex-wrap items-center gap-x-5 gap-y-2 px-4 md:px-6 py-2.5"
+        style={{ background: COLOR.deep, color: COLOR.paper, borderBottom: `3px solid ${COLOR.gold}` }}>
+        <div className="flex items-center gap-2"><Wordmark light h="26px" /><span style={{ color: COLOR.onDarkMuted }}>accord</span></div>
+        <span className="text-sm hidden md:inline" style={{ color: COLOR.onDarkMuted }}>{S.meta.title} · facilitator</span>
+        <span className="inline-flex flex-wrap items-center gap-3" style={{ marginLeft: "auto" }}>
+          {awaitingN > 0 && <button onClick={() => jumpTo("pz-messages")} className="px-2.5 py-1 rounded-full text-xs" style={{ background: COLOR.red, color: "#fff", fontWeight: 600 }}>{awaitingN} awaiting your reply</button>}
+          <span title={S.meta.clockLabel} style={{ fontFamily: MONO_FONT, fontWeight: 700, fontSize: 28, lineHeight: 1, color: rem < 600000 ? "#ff8a70" : COLOR.gold }}>{fmt(rem)}</span>
+          <span className="px-2.5 py-1 rounded-full text-xs" style={{ fontWeight: 600, background: flags.paused ? COLOR.red : clock.running ? COLOR.green : "#3a4142", color: "#fff" }}>
+            {flags.paused ? "Session paused" : clock.running ? "Running" : "Stopped"}</span>
+          {flags.paused
+            ? <button onClick={resumeSession} disabled={!!busy} className="px-4 py-2 rounded-lg text-sm" style={BTN_GOLD}>Resume session</button>
+            : clock.running
+              ? <button onClick={pauseSession} disabled={!!busy} className="px-4 py-2 rounded-lg text-sm" style={{ background: COLOR.paper, color: COLOR.deep, fontWeight: 600 }}>Pause session</button>
+              : <button onClick={() => act("Start", start)} disabled={!!busy || rem <= 0} className="px-4 py-2 rounded-lg text-sm" style={BTN_GOLD}>Start clock</button>}
           {designer && <button onClick={async () => { try { await window.storage.delete("pz-designer", false); } catch {} setDesigner(false); note("Designer view off on this account. Enter the designer key again to restore it."); }}
-              className="px-2 py-1 rounded text-xs" style={{ background: PLATE, color: RED, fontFamily: MONO_FONT }} title="Hide scoring detail on this account">designer view · off</button>}
+              className="px-2 py-1 rounded-lg text-xs" style={{ background: COLOR.surface, color: COLOR.redText }} title="Hide scoring detail on this account">designer view · off</button>}
           <TextSize dark /><SyncDot sync={sh.sync} dark />
         </span>
-      </div>
+      </header>
       <div className="lg:flex lg:items-start">
       <SideNav groups={navGroups} badges={{ "pz-messages": awaitingN, "pz-schedule": schedItems.length - schedFired.length > 0 && schedAuto === false ? "manual" : 0 }} />
-      <div className="flex-1 p-6" style={{ minWidth: 0, maxWidth: "82rem" }}>
+      <main className="flex-1 flex flex-col gap-5 p-4 md:p-6 lg:pl-2" style={{ minWidth: 0, maxWidth: "82rem" }}>
       <ScoringNotice s={S} />
+
+      <div id="sec-now" className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 17rem), 1fr))" }}>
+        <NextCard item={schedNext} hasSchedule={schedItems.length > 0} auto={schedAuto} text={schedNext ? schedText(schedNext) : ""}
+          dueIn={schedNext ? rem - schedNext.at * 60000 : 0} busy={!!busy}
+          onFire={() => runScheduled(schedNext)} onSkip={() => skipScheduled(schedNext)} onInjects={() => jumpTo("sec-injects")} />
+        <PressCard win={pub.window} open={winOpen} left={pub.window.endsAt - now} comms={comms} auto={schedLive} busy={!!busy} onOpen={openWindow} onClose={closeWindow} />
+        <LeadCard props={props} endo={endo} adoptedId={flags.adoptedId} />
+      </div>
+
       {game && <div id="sec-players"><PlayersPanel game={game} aiCtl={{ ...aiCtl, ...seatLocal }} /></div>}
 
-      {/* v1.5 — COMMAND PANEL: everything the GM touches during play, above the fold */}
-      <div id="sec-clock" className="mt-3 p-4 rounded" style={{ background: PLATE }}>
-        <div className="flex flex-wrap items-start gap-x-10 gap-y-4">
-          <div>
-            <div className="text-xs pz-label mb-1" style={{ opacity: 0.7 }}>{S.meta.clockLabel}</div>
-            <div className="text-5xl tabular-nums pz-fig" style={{ color: rem < 10 * 60 * 1000 ? RED : CHARCOAL, lineHeight: 1 }}>{fmt(rem)}</div>
-            <div className="text-xs mt-1" style={{ fontFamily: MONO_FONT, color: clock.running ? GREEN : RED }}>{flags.paused ? "SESSION PAUSED" : clock.running ? "RUNNING" : "STOPPED"}</div>
-            {(() => { const n = TEAMS.filter((t) => { const th = gmThreads[t] || []; const lt = [...th].reverse().find((m) => m.from === "team"); return lt && !th.some((m) => m.from === "gm" && m.ts > lt.ts); }).length;
-              return n > 0 ? <a href="#pz-messages" className="inline-block mt-2 px-2 py-1 rounded text-xs font-bold" style={{ background: RED, color: PAPER, fontFamily: BODY_HI }}>● {n} delegation{n > 1 ? "s" : ""} awaiting your reply</a> : null; })()}
-          </div>
-          <div>
-      <h3 className="font-bold tracking-wide mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>CLOCK</h3>
+      <Panel id="sec-clock" title="Clock">
       <div className="flex flex-wrap gap-2">
         {[["Start", start], ["Pause", pause], ["+5 min", () => nudge(5)], ["−5 min", () => nudge(-5)], [`Reset ${deadlineMinutes()}:00`, () => clockSet(DEFAULT_CLOCK)]].map(([l, f]) => (
           <button key={l} onClick={() => act(l, f)} disabled={!!busy}
-            className="px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER }}>{l}</button>
+            className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER }}>{l}</button>
         ))}
       </div>
-          </div>
-          <div>
-      <h3 className="font-bold tracking-wide mt-6 mb-2">PRESS WINDOWS ({pub.window.n}/{TOTAL_WINDOWS} used)</h3>
-      <div className="flex gap-2">
-        <button onClick={openWindow} disabled={!!busy || winOpen || pub.window.n >= TOTAL_WINDOWS}
-          className="px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
-          Open window {Math.min(pub.window.n + 1, TOTAL_WINDOWS)}
-        </button>
-        <button onClick={closeWindow} disabled={!!busy || !pub.window.open}
-          className="px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER }}>
-          Close window (penalize non-filers)
-        </button>
-      </div>
-      {winOpen && <div className="text-sm mt-1 font-bold" style={{ color: RED }}>Window {pub.window.n} open — {fmt(pub.window.endsAt - now)} left. {schedLive ? "The schedule closes it when time expires." : "Close it manually when time expires."}</div>}
+      </Panel>
 
-          </div>
-          <div>
-      {/* ---- Session: pause / resume / export / restore ---- */}
-      <h3 className="font-bold tracking-wide mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>SESSION {flags.paused && <span className="text-xs px-2 py-1 rounded ml-2" style={{ background: RED, color: PAPER }}>PAUSED — team consoles locked</span>}</h3>
-      <div className="flex flex-wrap gap-2 mb-6 items-center">
-        {game?.status === "completed" ? null : flags.paused
-          ? <button onClick={resumeSession} disabled={!!busy} aria-busy={busy === "resumeSession" ? "true" : "false"} className="px-3 py-2 rounded font-bold text-sm" style={{ background: GREEN, color: PAPER }}>▶ Resume session</button>
-          : <button onClick={pauseSession} disabled={!!busy} aria-busy={busy === "pauseSession" ? "true" : "false"} className="px-3 py-2 rounded font-bold text-sm" style={{ background: RED, color: PAPER }}>❚❚ Pause session (locks all teams)</button>}
-        <button onClick={exportSession} disabled={!!busy} className="px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
-          Export full session (JSON)
-        </button>
-        {game && game.status !== "completed" && <>
-          <button onClick={pauseForNextClass} disabled={!!busy} aria-busy={busy === "pauseForNextClass" ? "true" : "false"}
-            className="px-3 py-2 rounded font-bold text-sm" style={{ background: GOLD, color: CHARCOAL, fontFamily: BODY_HI }}>❚❚ Pause for next class</button>
-          <button onClick={() => setConfirmEnd(true)} disabled={!!busy} aria-busy={busy === "endGame" ? "true" : "false"}
-            className="px-3 py-2 rounded font-bold text-sm" style={{ background: PLATE, color: RED, fontFamily: BODY_HI, border: `1px solid ${RED}` }}>End game</button>
-        </>}
-        {game?.status === "completed" && <span className="text-sm font-bold" style={{ color: RED }}>This game has ended — results are read-only.</span>}
-      </div>
-      {game && game.status !== "completed" && flags.paused && (
-        <div className="text-sm mb-4 -mt-4" style={{ color: GREEN }}>Students can rejoin now. Press <b>Resume session</b> when everyone is back in.</div>
-      )}
-      {exportText != null && (
-        <div className="p-3 rounded mb-4" style={{ background: PLATE }}>
-          <div className="text-xs pz-label mb-2" style={{ opacity: 0.7 }}>SESSION EXPORT · {S.meta.id} · {new Date().toLocaleString()}</div>
-          <div className="flex flex-wrap gap-2 mb-2">
-            <button onClick={copyExport} className="px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Copy to clipboard</button>
-            <button onClick={openExportTab} className="px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Open in new tab</button>
-            <button onClick={() => setExportText(null)} className="px-3 py-2 rounded text-sm" style={{ background: PLATE, color: CHARCOAL }}>Close</button>
-          </div>
-          <textarea readOnly value={exportText} onFocus={(e) => e.target.select()} className="w-full text-xs p-2 rounded" rows={6}
-            style={{ fontFamily: MONO_FONT, background: "white", color: CHARCOAL, border: 0 }} />
-          <div className="text-xs opacity-70 mt-1">Paste into any text file and save it as <b>.json</b>. To play on from it later, choose <b>New game</b> on your dashboard and pick this file.</div>
-        </div>
-      )}
-      <div className="text-xs opacity-70 mb-2" style={{ maxWidth: 520 }}>Pause session is for a short break: it locks every team console and suspends the clock and press window. At the end of class use Pause for next class; the game is saved and resumes from your dashboard. Export keeps a copy for the debrief.</div>
-
-          </div>
-          <div>
-      <h3 className="font-bold tracking-wide mt-6 mb-2">GAME CONTROL</h3>
-      <div className="flex flex-wrap gap-2">
-        <button onClick={reveal} disabled={!!busy} className="px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
-          {flags.revealed ? "Hide scores" : "Reveal scores (debrief)"}
-        </button>
-        {!modeOf(S).implemented && <span className="self-center text-xs" style={{ color: "#a07800" }}>Scores are accord rules: not valid for a {modeOf(S).name.toLowerCase()}.</span>}
-        <button onClick={collapse} disabled={!!busy || !!flags.adoptedId} className="px-3 py-2 rounded font-bold text-sm" style={{ background: RED, color: PAPER }}>
-          Declare collapse
-        </button>
-        <button onClick={() => setConfirmReset(true)} disabled={!!busy} className="px-3 py-2 rounded font-bold text-sm"
-          style={{ background: PLATE, color: RED, fontFamily: BODY_HI }}>Reset game</button>
-        {confirmEnd && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: "rgba(16,19,20,0.75)" }} onClick={() => setConfirmEnd(false)}>
-            <div className="p-5 rounded max-w-md" style={{ background: PAPER, color: CHARCOAL }} onClick={(e) => e.stopPropagation()}>
-              <div className="font-bold text-lg mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.04em" }}>END THIS GAME?</div>
-              <div className="text-sm mb-4">The clock stops for good and nobody can make further moves. Students keep read-only access to the results, and the code <b>{game?.code.toUpperCase()}</b> is released. To continue in a later class instead, use <b>Pause for next class</b>.</div>
-              <div className="flex gap-2 justify-end">
-                <button onClick={() => setConfirmEnd(false)} className="px-3 py-2 rounded font-bold text-sm" style={{ background: PLATE, color: CHARCOAL, fontFamily: BODY_HI }}>Cancel</button>
-                <button onClick={() => { setConfirmEnd(false); endGame(); }} className="px-3 py-2 rounded font-bold text-sm" style={{ background: RED, color: PAPER, fontFamily: BODY_HI }}>Yes, end the game</button>
+      {schedItems.length > 0 && (
+        <Panel id="pz-schedule" title="Schedule" actions={
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs" style={{ color: COLOR.muted }}>
+              {!schedAuto ? "Fire each item by hand below." : schedLive ? "Running from the clock. Keep this console open in one tab." : "Starts when the clock is running."}
+            </span>
+            <button onClick={toggleSchedAuto} disabled={!!busy} className="px-3 py-1.5 rounded-lg text-xs font-semibold"
+              style={schedAuto ? { background: COLOR.green, color: "#fff" } : chip(false)}>{schedAuto ? "Auto on" : "Auto off"}</button>
+          </div>}>
+          <Timeline items={schedItems} fired={schedFired} next={schedNext} minutes={deadlineMinutes()} rem={rem} label={schedText} />
+              <div className="space-y-1 max-h-80 overflow-y-auto pr-1">
+                {schedItems.map((it) => {
+                  const kind = scheduleKind(it);
+                  const done = schedFired.includes(it.id);
+                  const next = !done && schedNext && schedNext.id === it.id;
+                  const j = kind === "inject" ? INJECT_LIB.find((x) => x.id === it.inject) : null;
+                  const shifts = j && j.domesticShift ? Object.entries(j.domesticShift).map(([t, m]) => `${t} → ${m}`).join(", ") : "";
+                  return (
+                    <div key={it.id} className="p-2 rounded-lg flex gap-2 items-start text-xs"
+                      style={{ background: done ? COLOR.line : next ? LIGHTGOLD : "white", border: `1px solid ${next ? GOLD : LIGHTGOLD}`, opacity: done ? 0.65 : 1 }}>
+                      <span className="font-bold shrink-0" style={{ fontFamily: MONO_FONT, width: "3.2em" }}>{it.at}:00</span>
+                      <span className="shrink-0 pz-label opacity-70" style={{ fontFamily: MONO_FONT, width: "5.5em" }}>{String(kind || "").toUpperCase()}</span>
+                      <span className="flex-1" style={{ textAlign: "left" }}>
+                        {schedText(it)}
+                        {shifts && <span className="block" style={{ color: COLOR.goldText }}>Set home mood by hand: {shifts}</span>}
+                      </span>
+                      {done
+                        ? <span className="shrink-0 font-bold opacity-70">DONE</span>
+                        : <span className="shrink-0 flex gap-1">
+                            <button onClick={() => runScheduled(it)} disabled={!!busy} className="px-2 py-0.5 rounded-lg font-bold"
+                              style={{ background: CHARCOAL, color: PAPER }}>{next ? "Fire now" : "Fire"}</button>
+                            <button onClick={() => skipScheduled(it)} disabled={!!busy} className="px-2 py-0.5 rounded-lg font-bold"
+                              style={chip(false)}>Skip</button>
+                          </span>}
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+        </Panel>
+      )}
+
+      <DelegationTable props={props} endo={endo} flags={flags} pub={pub} comms={comms} clock={clock} rem={rem}
+        seats={{ ...aiCtl, ...seatLocal }} winOpen={winOpen} awaiting={awaiting} />
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Panel id="pz-messages" title="Messages to you">
+          <div className="text-xs mb-2" style={{ color: COLOR.muted }}>Private, per delegation. Those awaiting a reply come first.</div>
+          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+            {[...awaiting, ...TEAMS.filter((t) => !awaiting.includes(t))].map((t) => {
+              const th = gmThreads[t] || [];
+              const lastTeamMsg = [...th].reverse().find((m) => m.from === "team");
+              const awaiting = lastTeamMsg && !th.some((m) => m.from === "gm" && m.ts > lastTeamMsg.ts);
+              return (
+                <div key={t} className="p-2 rounded-lg" style={{ background: awaiting ? LIGHTGOLD : "white", border: `1px solid ${COLOR.line}` }}>
+                  <div className="text-sm font-bold">{FLAGS[t]} {t} {awaiting && <span style={{ color: RED }}>● awaiting reply</span>}</div>
+                  {th.slice(-3).map((m) => (
+                    <div key={m.id} className="text-xs py-0.5">
+                      <b>{m.from === "gm" ? "You" : t}:</b> {m.text}
+                    </div>
+                  ))}
+                  {th.length === 0 && <div className="text-xs italic opacity-60">No messages.</div>}
+                  <div className="flex gap-1 mt-1">
+                    <input value={gmReplies[t] || ""} onChange={(e) => setGmReplies((r) => ({ ...r, [t]: e.target.value.slice(0, 500) }))}
+                      placeholder="Reply…" className="flex-1 px-2 py-1 rounded-lg text-xs" style={DASH_INPUT} />
+                    <button onClick={() => replyGm(t)} disabled={!!busy || !(gmReplies[t] || "").trim()}
+                      className="px-2 py-1 rounded-lg text-xs font-bold" style={{ background: CHARCOAL, color: GOLD }}>Send</button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        )}
-        {confirmReset && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: "rgba(16,19,20,0.75)" }} onClick={() => setConfirmReset(false)}>
-            <div className="p-5 rounded max-w-md" style={{ background: PAPER, color: CHARCOAL }} onClick={(e) => e.stopPropagation()}>
-              <div className="font-bold text-lg mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.04em" }}>RESET THE WHOLE GAME?</div>
-              <div className="text-sm mb-4">Every draft, endorsement, filing, score, inject and message will be erased on every device, and the clock returns to the start. This cannot be undone. If you want to keep a record, export the session first.</div>
-              <div className="flex gap-2 justify-end">
-                <button onClick={() => setConfirmReset(false)} className="px-3 py-2 rounded font-bold text-sm" style={{ background: PLATE, color: CHARCOAL, fontFamily: BODY_HI }}>Cancel</button>
-                <button onClick={() => { setConfirmReset(false); resetAll(true); }} className="px-3 py-2 rounded font-bold text-sm" style={{ background: RED, color: PAPER, fontFamily: BODY_HI }}>Yes, reset everything</button>
+        </Panel>
+        <Panel title="Announcement">
+          <div className="text-xs mb-2" style={{ color: COLOR.muted }}>Pinned on every screen; not an inject.</div>
+          <textarea value={annText} onChange={(e) => setAnnText(e.target.value.slice(0, 300))} rows={2}
+            placeholder="e.g. Breakout rooms close in 5 minutes — return to the main hall."
+            className="w-full mb-2 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
+          <div className="flex flex-wrap items-center gap-2">
+            <button onClick={postAnnouncement} disabled={!!busy || !annText.trim()} aria-busy={busy === "announce" ? "true" : "false"}
+              className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Post announcement</button>
+            <span className="text-xs opacity-70">for</span>
+            {[5, 10, 20, 0].map((m) => (
+              <button key={m} onClick={() => setAnnMin(m)} className="px-2 py-1 rounded-lg text-xs font-bold"
+                style={annMin === m ? chip(true) : chip(false)}>{m === 0 ? "until cleared" : `${m} min`}</button>
+            ))}
+            <button onClick={clearAnnouncement} disabled={!!busy || !liveAnnouncement(ann, now)} aria-busy={busy === "clearAnnounce" ? "true" : "false"}
+              className="px-3 py-2 rounded-lg font-bold text-sm" style={chip(false, true)}>Clear now</button>
+          </div>
+          {liveAnnouncement(ann, now)
+            ? <div className="text-xs italic mt-1 opacity-70">Pinned now: "{liveAnnouncement(ann, now).text}"{liveAnnouncement(ann, now).ttlMs != null ? ` — clears in ${fmt(Math.max(0, liveAnnouncement(ann, now).ts + liveAnnouncement(ann, now).ttlMs - now))}` : " — until cleared"}</div>
+            : <div className="text-xs italic mt-1 opacity-70">Nothing pinned.</div>}
+        </Panel>
+      </div>
+
+      <Panel id="sec-injects" title="News injects">
+        <div className="text-xs mb-2" style={{ color: COLOR.muted }}>Some shift the mood automatically.</div>
+          <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+            {INJECT_LIB.map((j) => (
+              <div key={j.id} className="p-2 rounded-lg flex gap-3 items-start" style={{ background: firedIds.has(j.id) ? LIGHTGOLD : "white", border: `1px solid ${COLOR.line}` }}>
+                <button onClick={() => fire(j)} aria-busy={busy === j.id ? "true" : "false"} disabled={!!busy || firedIds.has(j.id)}
+                  className="px-2 py-1 rounded-lg text-xs font-bold shrink-0"
+                  style={firedIds.has(j.id) ? { background: "#d8d2c4", color: "#6b6b6b" } : { background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
+                  {firedIds.has(j.id) ? "SENT" : "FIRE"}</button>
+                <div>
+                  <div className="text-xs tracking-widest pz-label opacity-60" style={{ fontFamily: MONO_FONT }}>
+                    <span className="font-bold" style={{ color: CHARCOAL, opacity: 1 }}>{j.id}</span> · {j.tag}{j.mood && ` · MOOD → ${j.mood}`}{firedIds.has(j.id) && " · SENT"}
+                  </div>
+                  <div className="text-sm font-bold">{j.title}</div>
+                  <div className="text-xs opacity-75">{j.body}</div>
+                  {j.reaction && <div className="text-xs mt-0.5" style={{ color: COLOR.goldText }}>Reaction: {j.reaction}</div>}
+                </div>
               </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-          </div>
-        </div>
-      </div>
-
-      {INTEGRITY.length > 0 && (
-        <details className="mt-2 text-xs">
-          <summary className="cursor-pointer" style={{ color: INTEGRITY.some((f) => f.level === "hard") ? RED : "#a07800" }}>
-            ◆ Scenario integrity: {INTEGRITY.filter((f) => f.level === "hard").length} hard, {INTEGRITY.filter((f) => f.level === "advisory").length} advisory — cartridge checks, for authoring; open to read
-          </summary>
-          <div className="mt-1 space-y-0.5 max-h-40 overflow-y-auto">
-            {INTEGRITY.map((f, i) => (
-              <div key={i}><b style={{ color: f.level === "hard" ? RED : "#a07800" }}>{f.level.toUpperCase()}</b> — {f.text}</div>
             ))}
           </div>
-        </details>
-      )}
+        <div className="mt-4"><SubHead>Custom inject</SubHead></div>
+          <input value={customTag} onChange={(e) => setCustomTag(e.target.value)} placeholder="Tag (e.g. FLASH)"
+            className="w-full mb-2 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
+          <input value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} placeholder="Headline"
+            className="w-full mb-2 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
+          <textarea value={customBody} onChange={(e) => setCustomBody(e.target.value)} placeholder="Dispatch text" rows={3}
+            className="w-full mb-2 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
+          <button onClick={fireCustom} disabled={!!busy || !customTitle.trim()}
+            className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER }}>Send to the wire</button>
+      </Panel>
 
-      <div id="sec-standings" />
-      {(() => {
-        const adoptedP = flags.adoptedId ? props.find((p) => p.id === flags.adoptedId) : null;
-        const leadP = leadingProposal(props, endo);
-        const basis = adoptedP || (leadP && leadP.p);
-        const collapsed = flags.collapsed || (!adoptedP && rem === 0 && clock.endsAt);
-        const rows = TEAMS.map((t) => {
-          const cred = pub.cred[t] ?? S.scoring.startCred;
-          const deal = basis ? dealPct(t, basis.terms, !!adoptedP) : 0;
-          const final = collapsed && !adoptedP
-            ? Math.round(S.scoring.dealWeight * noDealPct(t) + S.scoring.credWeight * cred)
-            : basis ? Math.round(S.scoring.dealWeight * deal + S.scoring.credWeight * cred) : 0;
-          return { t, cred, deal, final };
-        }).sort((a, b) => b.final - a.final || b.cred - a.cred);
-        const credRank = [...rows].sort((a, b) => b.cred - a.cred);
-        const status = adoptedP ? `ADOPTED — ${adoptedP.team} draft`
-          : collapsed ? "COLLAPSED — NO AGREEMENT"
-          : basis ? `IN PROGRESS — scored against the leading draft (${basis.team})`
-          : "IN PROGRESS — no proposals tabled";
-        return (
-          <div className="mt-4 p-3 rounded" style={{ background: CHARCOAL, color: PAPER }}>
-            <div className="flex justify-between items-baseline mb-2">
-              <span className="font-bold tracking-widest text-sm" style={{ color: GOLD }}>◆ STANDINGS</span>
-              <span className="text-xs" style={{ color: collapsed && !adoptedP ? "#ff8a70" : PAPER }}>{status}</span>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <div className="text-xs tracking-widest pz-label mb-1" style={{ color: GOLD }}>FINAL SCORE ({DEAL_W_PCT}% deal + {CRED_W_PCT}% credibility)</div>
-                {rows.map((r, i) => (
-                  <div key={r.t} className="flex items-center gap-2 py-0.5 border-b" style={{ borderColor: "#3a4142" }}>
-                    <span className="w-5 font-bold">{i + 1}</span>
-                    <span>{FLAGS[r.t]}</span>
-                    <span className="flex-1 text-sm">{r.t}{MEDIATORS.includes(r.t) && <span className="opacity-60 text-xs"> (med)</span>}</span>
-                    <span className="text-xs opacity-60" style={{ fontFamily: MONO_FONT }}>deal {r.deal} · cred {r.cred}</span>
-                    <span className="w-10 text-right font-bold text-lg" style={{ fontFamily: MONO_FONT, color: i === 0 ? GOLD : PAPER }}>{r.final}</span>
-                  </div>
-                ))}
-              </div>
-              <div>
-                <div className="text-xs tracking-widest pz-label mb-1" style={{ color: GOLD }}>PUBLIC DIPLOMACY (credibility only)</div>
-                {credRank.map((r, i) => (
-                  <div key={r.t} className="flex items-center gap-2 py-0.5 border-b" style={{ borderColor: "#3a4142" }}>
-                    <span className="w-5 font-bold">{i + 1}</span>
-                    <span>{FLAGS[r.t]}</span>
-                    <span className="flex-1 text-sm">{r.t}</span>
-                    <span className="w-10 text-right font-bold text-lg" style={{ fontFamily: MONO_FONT, color: r.cred >= 50 ? GOLD : "#ff8a70" }}>{r.cred}</span>
-                  </div>
-                ))}
-                <div className="text-xs opacity-60 mt-1">Filings: {TEAMS.map((t) => `${t} ${comms.filter((c) => c.team === t).length}`).join(" · ")}</div>
-              </div>
-            </div>
-            {collapsed && !adoptedP && (
-              <div className="text-xs mt-2 italic" style={{ color: "#ff8a70" }}>
-                No deal: all final scores are zero. The credibility column still shows who won the public argument — use it in the debrief.
-              </div>
-            )}
-          </div>
-        );
-      })()}
-
-      {/* v1.5 — Play controls, full width: injects and messages are what the GM touches most */}
-      <div className="grid md:grid-cols-2 gap-6 mt-5">
-        <div id="pz-injects">
-          <h3 className="font-bold tracking-wide mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>FILINGS <span className="font-normal text-xs opacity-60">(newest first{designer ? "; tap one for the scoring detail" : ""})</span></h3>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Panel id="pz-injects" title="Filings">
+          <div className="text-xs mb-2" style={{ color: COLOR.muted }}>Newest first{designer ? "; tap one for the scoring detail" : ""}.</div>
 <div className="space-y-1 max-h-96 overflow-y-auto text-sm pr-1">
             {[...comms].reverse().map((c) => {
               const ex = c.scored && c.sx ? explainNet(c.sx, c.posture, pub.mood) : null;
               const isOpen = openSx === c.id;
               return (
-                <div key={c.id} className="border-b py-1" style={{ borderColor: LIGHTGOLD }}>
+                <div key={c.id} className="border-b py-1" style={{ borderColor: COLOR.line }}>
                   <div onClick={() => designer && setOpenSx(isOpen ? null : c.id)} style={{ cursor: designer ? "pointer" : "default" }}>
                     <b>{FLAGS[c.team]} {c.team}</b> · W{c.window || "—"} · {c.posture} · re {c.subjectLabel}
                     {c.revisionOf && <b style={{ color: RED }}> (rev)</b>}{c.superseded && <span className="opacity-60"> (superseded)</span>}{c.scored ? <span style={{ fontFamily: MONO_FONT }}>{designer && c.sx ? <> — E{c.sx.e} L{c.sx.l} P{c.sx.p}</> : " —"}{designer && c.sx && c.sx.rel != null && ` R${c.sx.rel}`}{c.sx && c.sx.ad_hominem && (designer ? " ⚠AH" : " ⚠ personal attack")} → net {c.net > 0 ? "+" : ""}{c.net}{c.overridden && " (adjusted)"}</span> : " — scoring…"}
@@ -2301,9 +2450,9 @@ function Facilitator({ sh, game, onExit }) {
                   </div>
                   {!designer && c.scored && !c.superseded && c.read && <div className="text-xs mt-0.5 opacity-80">{c.read}</div>}
                   {designer && isOpen && c.scored && ex && (
-                    <div className="mt-1 p-2 rounded text-xs" style={{ background: LIGHTGOLD }}>
+                    <div className="mt-1 p-2 rounded-lg text-xs" style={{ background: LIGHTGOLD }}>
                       {ex.steps.map(([label, note, val], i) => (
-                        <div key={i} className="flex justify-between border-b py-0.5" style={{ borderColor: "#e8d9a8" }}>
+                        <div key={i} className="flex justify-between border-b py-0.5" style={{ borderColor: COLOR.line }}>
                           <span>{label}{note ? ` — ${note}` : ""}</span>
                           <b style={{ fontFamily: MONO_FONT }}>{val > 0 ? "+" : ""}{val}</b>
                         </div>
@@ -2315,9 +2464,9 @@ function Facilitator({ sh, game, onExit }) {
                       <div className="flex gap-1 items-center mt-2">
                         <span className="opacity-70">Override net:</span>
                         <input value={override[c.id] ?? ""} onChange={(e) => setOverride((o) => ({ ...o, [c.id]: e.target.value }))}
-                          placeholder="-10..10" className="w-20 px-1 py-0.5 rounded border" style={{ borderColor: CHARCOAL, background: "white" }} />
+                          placeholder="-10..10" className="w-20 px-1 py-0.5 rounded-lg border" style={DASH_INPUT} />
                         <button onClick={() => applyOverride(c)} disabled={!!busy}
-                          className="px-2 py-0.5 rounded font-bold" style={{ background: CHARCOAL, color: GOLD }}>Apply</button>
+                          className="px-2 py-0.5 rounded-lg font-bold" style={{ background: CHARCOAL, color: GOLD }}>Apply</button>
                       </div>
                     </div>
                   )}
@@ -2326,177 +2475,17 @@ function Facilitator({ sh, game, onExit }) {
             })}
             {comms.length === 0 && <div className="opacity-60 italic">No communiqués filed yet.</div>}
           </div>
-
-          {schedItems.length > 0 && (
-            <div className="mb-6" id="pz-schedule">
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <h3 className="font-bold tracking-wide" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>SCHEDULE</h3>
-                <button onClick={toggleSchedAuto} disabled={!!busy} className="px-2 py-1 rounded text-xs font-bold"
-                  style={schedAuto ? { background: GREEN, color: "white" } : { background: PLATE, color: CHARCOAL, border: `1px solid ${GOLD}` }}>
-                  {schedAuto ? "AUTO ON" : "AUTO OFF"}</button>
-                <span className="text-xs opacity-70">
-                  {!schedAuto ? "Fire each item by hand below."
-                    : schedLive ? "Running from the clock. Keep this console open in one tab."
-                    : "Starts when the clock is running."}
-                </span>
-              </div>
-              <div className="space-y-1 max-h-80 overflow-y-auto pr-1">
-                {schedItems.map((it) => {
-                  const kind = scheduleKind(it);
-                  const done = schedFired.includes(it.id);
-                  const next = !done && schedNext && schedNext.id === it.id;
-                  const j = kind === "inject" ? INJECT_LIB.find((x) => x.id === it.inject) : null;
-                  const shifts = j && j.domesticShift ? Object.entries(j.domesticShift).map(([t, m]) => `${t} → ${m}`).join(", ") : "";
-                  return (
-                    <div key={it.id} className="p-2 rounded flex gap-2 items-start text-xs"
-                      style={{ background: done ? "#ece7da" : next ? LIGHTGOLD : "white", border: `1px solid ${next ? GOLD : LIGHTGOLD}`, opacity: done ? 0.65 : 1 }}>
-                      <span className="font-bold shrink-0" style={{ fontFamily: MONO_FONT, width: "3.2em" }}>{it.at}:00</span>
-                      <span className="shrink-0 pz-label opacity-70" style={{ fontFamily: MONO_FONT, width: "5.5em" }}>{String(kind || "").toUpperCase()}</span>
-                      <span className="flex-1" style={{ textAlign: "left" }}>
-                        {schedText(it)}
-                        {shifts && <span className="block" style={{ color: "#a07800" }}>Set home mood by hand: {shifts}</span>}
-                      </span>
-                      {done
-                        ? <span className="shrink-0 font-bold opacity-70">DONE</span>
-                        : <span className="shrink-0 flex gap-1">
-                            <button onClick={() => runScheduled(it)} disabled={!!busy} className="px-2 py-0.5 rounded font-bold"
-                              style={{ background: CHARCOAL, color: PAPER }}>{next ? "Fire now" : "Fire"}</button>
-                            <button onClick={() => skipScheduled(it)} disabled={!!busy} className="px-2 py-0.5 rounded font-bold"
-                              style={{ background: PLATE, color: CHARCOAL, border: `1px solid ${LIGHTGOLD}` }}>Skip</button>
-                          </span>}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <h3 id="sec-injects" className="font-bold tracking-wide mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>INJECT LIBRARY <span className="font-normal text-xs opacity-60">(some shift the mood automatically)</span></h3>
-          <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
-            {INJECT_LIB.map((j) => (
-              <div key={j.id} className="p-2 rounded flex gap-3 items-start" style={{ background: firedIds.has(j.id) ? LIGHTGOLD : "white", border: `1px solid ${LIGHTGOLD}` }}>
-                <button onClick={() => fire(j)} aria-busy={busy === j.id ? "true" : "false"} disabled={!!busy || firedIds.has(j.id)}
-                  className="px-2 py-1 rounded text-xs font-bold shrink-0"
-                  style={firedIds.has(j.id) ? { background: "#d8d2c4", color: "#6b6b6b" } : { background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
-                  {firedIds.has(j.id) ? "SENT" : "FIRE"}</button>
-                <div>
-                  <div className="text-xs tracking-widest pz-label opacity-60" style={{ fontFamily: MONO_FONT }}>
-                    <span className="font-bold" style={{ color: CHARCOAL, opacity: 1 }}>{j.id}</span> · {j.tag}{j.mood && ` · MOOD → ${j.mood}`}{firedIds.has(j.id) && " · SENT"}
-                  </div>
-                  <div className="text-sm font-bold">{j.title}</div>
-                  <div className="text-xs opacity-75">{j.body}</div>
-                  {j.reaction && <div className="text-xs mt-0.5" style={{ color: "#a07800" }}>Reaction: {j.reaction}</div>}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <h3 className="font-bold tracking-wide mt-5 mb-2">CUSTOM INJECT</h3>
-          <input value={customTag} onChange={(e) => setCustomTag(e.target.value)} placeholder="Tag (e.g. FLASH)"
-            className="w-full mb-2 px-2 py-1.5 rounded border text-sm" style={{ borderColor: GOLD, background: "white" }} />
-          <input value={customTitle} onChange={(e) => setCustomTitle(e.target.value)} placeholder="Headline"
-            className="w-full mb-2 px-2 py-1.5 rounded border text-sm" style={{ borderColor: GOLD, background: "white" }} />
-          <textarea value={customBody} onChange={(e) => setCustomBody(e.target.value)} placeholder="Dispatch text" rows={3}
-            className="w-full mb-2 px-2 py-1.5 rounded border text-sm" style={{ borderColor: GOLD, background: "white" }} />
-          <button onClick={fireCustom} disabled={!!busy || !customTitle.trim()}
-            className="px-4 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER }}>Send to the wire</button>
-
-        </div>
-        <div>
-          <h3 id="sec-cred" className="font-bold tracking-wide mb-2">CREDIBILITY</h3>
-          <div className="space-y-1.5">{TEAMS.map((t) => <CredBar key={t} team={t} val={pub.cred[t] ?? S.scoring.startCred} />)}</div>
-
-          {/* ---- Credibility override ---- */}
-          <h3 className="font-bold tracking-wide mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>CREDIBILITY OVERRIDE <span className="font-normal text-xs opacity-60">(set an absolute value; logged)</span></h3>
-          <div className="grid grid-cols-2 gap-1.5 mb-6">
-            {TEAMS.map((t) => (
-              <div key={t} className="flex items-center gap-2 text-sm">
-                <span className="w-20 font-bold truncate">{t}</span>
-                <input type="number" min="0" max="100" defaultValue={Math.round((pub.cred || {})[t] ?? S.scoring.startCred)}
-                  key={`${t}-${Math.round((pub.cred || {})[t] ?? 0)}`}
-                  onKeyDown={(e) => { if (e.key === "Enter") setCredAbs(t, e.currentTarget.value); }}
-                  onBlur={(e) => { const v = Number(e.currentTarget.value); if (v !== Math.round((pub.cred || {})[t] ?? S.scoring.startCred)) setCredAbs(t, v); }}
-                  className="w-16 px-2 py-1 rounded border text-sm" style={{ borderColor: LIGHTGOLD, fontFamily: MONO_FONT }} />
-              </div>
-            ))}
-          </div>
-
-          <h3 className="font-bold tracking-wide mb-2">PUBLIC MOOD <span className="font-normal text-xs opacity-60">(players see only the dispatch text, never the label)</span></h3>
-          <div className="flex flex-wrap gap-2">
-            {Object.keys(MOODS).map((m) => (
-              <button key={m} onClick={() => setMood(m)} disabled={!!busy}
-                className="px-3 py-2 rounded font-bold text-sm"
-                style={pub.mood === m ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>
-                {m}
-              </button>
-            ))}
-          </div>
-          <div className="text-xs italic mt-2 opacity-70">Current dispatch: {MOODS[pub.mood]?.dispatch}{HIDE_INTL_MOOD ? " (hidden from players — they infer it from the wire)" : ""}</div>
-          {TEAMS.some((t) => domesticOf(t)) && (
-            <>
-              <h3 className="font-bold tracking-wide mt-6 mb-2">DOMESTIC AUDIENCES <span className="font-normal text-xs opacity-60">(each delegation sees only its own)</span></h3>
-              <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
-                {TEAMS.filter((t) => domesticOf(t)).map((t) => {
-                  const d = domesticOf(t); const cur = (pub.domestic || {})[t] || "";
-                  return (
-                    <div key={t} className="p-2 rounded text-xs" style={{ background: PLATE }}>
-                      <div className="font-bold mb-1">{FLAGS[t]} {t} — {d.label}</div>
-                      <div className="flex flex-wrap gap-1 mb-1">
-                        <button onClick={() => setDomestic(t, "")} disabled={!!busy} className="px-2 py-1 rounded font-bold"
-                          style={!cur ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>baseline</button>
-                        {Object.keys(d.moods || {}).map((k2) => (
-                          <button key={k2} onClick={() => setDomestic(t, k2)} disabled={!!busy} className="px-2 py-1 rounded font-bold"
-                            style={cur === k2 ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>{k2}</button>
-                        ))}
-                      </div>
-                      <div className="italic opacity-70">{domesticMoodText(t, cur)}</div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
-
-        </div>
-      </div>
-      <div className="grid md:grid-cols-2 gap-6 mt-2">
-        <div id="pz-messages">
-          <h3 className="font-bold tracking-wide mb-2">GAMEMASTER MESSAGES <span className="font-normal text-xs opacity-60">(private, per delegation)</span></h3>
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-            {TEAMS.map((t) => {
-              const th = gmThreads[t] || [];
-              const lastTeamMsg = [...th].reverse().find((m) => m.from === "team");
-              const awaiting = lastTeamMsg && !th.some((m) => m.from === "gm" && m.ts > lastTeamMsg.ts);
-              return (
-                <div key={t} className="p-2 rounded" style={{ background: awaiting ? LIGHTGOLD : "white", border: `1px solid ${LIGHTGOLD}` }}>
-                  <div className="text-sm font-bold">{FLAGS[t]} {t} {awaiting && <span style={{ color: RED }}>● awaiting reply</span>}</div>
-                  {th.slice(-3).map((m) => (
-                    <div key={m.id} className="text-xs py-0.5">
-                      <b>{m.from === "gm" ? "You" : t}:</b> {m.text}
-                    </div>
-                  ))}
-                  {th.length === 0 && <div className="text-xs italic opacity-60">No messages.</div>}
-                  <div className="flex gap-1 mt-1">
-                    <input value={gmReplies[t] || ""} onChange={(e) => setGmReplies((r) => ({ ...r, [t]: e.target.value.slice(0, 500) }))}
-                      placeholder="Reply…" className="flex-1 px-2 py-1 rounded border text-xs" style={{ borderColor: GOLD, background: "white" }} />
-                    <button onClick={() => replyGm(t)} disabled={!!busy || !(gmReplies[t] || "").trim()}
-                      className="px-2 py-1 rounded text-xs font-bold" style={{ background: CHARCOAL, color: GOLD }}>Send</button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
-          <div id="pz-chat" className="mt-4 mb-6">
-            <h3 className="font-bold tracking-wide mb-2">CHAT MONITOR <span className="font-normal text-xs opacity-60">(read-only; you can post in # table)</span></h3>
-            <select value={chatSel} onChange={(e) => setChatSel(e.target.value)} className="w-full px-2 py-1.5 rounded border text-sm mb-2" style={{ borderColor: GOLD, background: "white" }}>
+        </Panel>
+        <Panel id="pz-chat" title="Chat monitor">
+          <div className="text-xs mb-2" style={{ color: COLOR.muted }}>Read-only; you can post in # table.</div>
+            <select value={chatSel} onChange={(e) => setChatSel(e.target.value)} className="w-full px-2 py-1.5 rounded-lg text-sm mb-2" style={DASH_INPUT}>
               {chatChans.map((c) => <option key={c.id} value={c.id}>{c.label} ({(chatLogs[c.key] || []).length})</option>)}
             </select>
             {(() => {
               const c = chatChans.find((x) => x.id === chatSel) || chatChans[0];
               const log = chatLogs[c.key] || [];
               return (
-                <div className="space-y-1 max-h-64 overflow-y-auto p-2 rounded" style={{ background: "white", border: `1px solid ${LIGHTGOLD}` }}>
+                <div className="space-y-1 max-h-64 overflow-y-auto p-2 rounded-lg" style={{ background: "white", border: `1px solid ${COLOR.line}` }}>
                   {log.length === 0 && <div className="text-xs italic opacity-60">No messages.</div>}
                   {log.map((m) => (
                     <div key={m.id} className="text-xs"><b>{m.from === "gm" ? "You (GM)" : `${FLAGS[m.from] || ""} ${m.from}`}</b> <span className="opacity-60">{new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> {m.text}</div>
@@ -2506,43 +2495,75 @@ function Facilitator({ sh, game, onExit }) {
             })()}
             <div className="flex gap-1 mt-2">
               <input value={chatPost} onChange={(e) => setChatPost(e.target.value.slice(0, CHAT_MAX_LEN))} onKeyDown={(e) => { if (e.key === "Enter") postTable(); }}
-                placeholder="Post to # table as the Gamemaster…" className="flex-1 px-2 py-1 rounded border text-xs" style={{ borderColor: GOLD, background: "white" }} />
-              <button onClick={postTable} disabled={!!busy || !chatPost.trim()} className="px-2 py-1 rounded text-xs font-bold" style={{ background: CHARCOAL, color: GOLD }}>Post</button>
+                placeholder="Post to # table as the Gamemaster…" className="flex-1 px-2 py-1 rounded-lg text-xs" style={DASH_INPUT} />
+              <button onClick={postTable} disabled={!!busy || !chatPost.trim()} className="px-2 py-1 rounded-lg text-xs font-bold" style={{ background: CHARCOAL, color: GOLD }}>Post</button>
             </div>
-          </div>
+        </Panel>
+      </div>
 
-          <h3 className="font-bold tracking-wide mb-2">GAMEMASTER ANNOUNCEMENT <span className="font-normal text-xs opacity-60">(pinned on every screen; not an inject)</span></h3>
-          <textarea value={annText} onChange={(e) => setAnnText(e.target.value.slice(0, 300))} rows={2}
-            placeholder="e.g. Breakout rooms close in 5 minutes — return to the main hall."
-            className="w-full mb-2 px-2 py-1.5 rounded border text-sm" style={{ borderColor: GOLD, background: "white" }} />
-          <div className="flex flex-wrap items-center gap-2">
-            <button onClick={postAnnouncement} disabled={!!busy || !annText.trim()} aria-busy={busy === "announce" ? "true" : "false"}
-              className="px-4 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Post announcement</button>
-            <span className="text-xs opacity-70">for</span>
-            {[5, 10, 20, 0].map((m) => (
-              <button key={m} onClick={() => setAnnMin(m)} className="px-2 py-1 rounded text-xs font-bold"
-                style={annMin === m ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>{m === 0 ? "until cleared" : `${m} min`}</button>
+      <Panel id="sec-cred" title="Public mood and credibility">
+        <SubHead note="Players see only the dispatch text, never the label.">Public mood</SubHead>
+          <div className="flex flex-wrap gap-2">
+            {Object.keys(MOODS).map((m) => (
+              <button key={m} onClick={() => setMood(m)} disabled={!!busy}
+                className="px-3 py-2 rounded-lg font-bold text-sm"
+                style={pub.mood === m ? chip(true) : chip(false)}>
+                {m}
+              </button>
             ))}
-            <button onClick={clearAnnouncement} disabled={!!busy || !liveAnnouncement(ann, now)} aria-busy={busy === "clearAnnounce" ? "true" : "false"}
-              className="px-3 py-2 rounded font-bold text-sm" style={{ background: PLATE, color: RED, fontFamily: BODY_HI }}>Clear now</button>
           </div>
-          {liveAnnouncement(ann, now)
-            ? <div className="text-xs italic mt-1 opacity-70">Pinned now: "{liveAnnouncement(ann, now).text}"{liveAnnouncement(ann, now).ttlMs != null ? ` — clears in ${fmt(Math.max(0, liveAnnouncement(ann, now).ts + liveAnnouncement(ann, now).ttlMs - now))}` : " — until cleared"}</div>
-            : <div className="text-xs italic mt-1 opacity-70">Nothing pinned.</div>}
+          <div className="text-xs italic mt-2 opacity-70">Current dispatch: {MOODS[pub.mood]?.dispatch}{HIDE_INTL_MOOD ? " (hidden from players — they infer it from the wire)" : ""}</div>
+          {TEAMS.some((t) => domesticOf(t)) && (
+            <>
+              <div className="mt-5" />
+              <SubHead note={<>Each delegation sees only its own</>}>Domestic audiences</SubHead>
+              <div className="grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
+                {TEAMS.filter((t) => domesticOf(t)).map((t) => {
+                  const d = domesticOf(t); const cur = (pub.domestic || {})[t] || "";
+                  return (
+                    <div key={t} className="p-2 rounded-lg text-xs" style={{ background: PLATE }}>
+                      <div className="font-bold mb-1">{FLAGS[t]} {t} — {d.label}</div>
+                      <div className="flex flex-wrap gap-1 mb-1">
+                        <button onClick={() => setDomestic(t, "")} disabled={!!busy} className="px-2 py-1 rounded-lg font-bold"
+                          style={!cur ? chip(true) : chip(false)}>baseline</button>
+                        {Object.keys(d.moods || {}).map((k2) => (
+                          <button key={k2} onClick={() => setDomestic(t, k2)} disabled={!!busy} className="px-2 py-1 rounded-lg font-bold"
+                            style={cur === k2 ? chip(true) : chip(false)}>{k2}</button>
+                        ))}
+                      </div>
+                      <div className="italic opacity-70">{domesticMoodText(t, cur)}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        <div className="mt-6"><SubHead note="Set an absolute value; it is logged.">Credibility override</SubHead></div>
+          <div className="grid grid-cols-2 gap-1.5 mb-6">
+            {TEAMS.map((t) => (
+              <div key={t} className="flex items-center gap-2 text-sm">
+                <span className="w-20 font-bold truncate">{t}</span>
+                <input type="number" min="0" max="100" defaultValue={Math.round((pub.cred || {})[t] ?? S.scoring.startCred)}
+                  key={`${t}-${Math.round((pub.cred || {})[t] ?? 0)}`}
+                  onKeyDown={(e) => { if (e.key === "Enter") setCredAbs(t, e.currentTarget.value); }}
+                  onBlur={(e) => { const v = Number(e.currentTarget.value); if (v !== Math.round((pub.cred || {})[t] ?? S.scoring.startCred)) setCredAbs(t, v); }}
+                  className="w-16 px-2 py-1 rounded-lg text-sm" style={{ ...DASH_INPUT, fontFamily: MONO_FONT }} />
+              </div>
+            ))}
+          </div>
+      </Panel>
 
-        </div>
-        <div>
-          <h3 id="sec-seats" className="font-bold tracking-wide mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>SEAT CONTROL <span className="font-normal text-xs opacity-60">(per session — AI seats play by their real matrix and act only while this console is open)</span></h3>
+      <Panel id="sec-seats" title="Seats and overrides">
+        <div className="text-xs mb-2" style={{ color: COLOR.muted }}>Per session — AI seats play by their real matrix and act only while this console is open.</div>
           <div className="grid grid-cols-2 gap-1.5 mb-6">
             {TEAMS.map((t) => (
               <SeatToggle key={t} team={t} value={seatLocal[t] ?? aiCtl[t]} onToggle={() => toggleSeat(t)} />
             ))}
           </div>
-
           {/* ---- AI capabilities (only shown for seats set to AI) ---- */}
           {TEAMS.some((t) => (seatLocal[t] ?? aiCtl[t]) === "ai") && (
             <div className="mb-6">
-              <h3 className="font-bold tracking-wide mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>AI SEAT CAPABILITIES <span className="font-normal text-xs opacity-60">(restrict what an AI seat may do)</span></h3>
+              <SubHead note={<>Restrict what an AI seat may do</>}>AI seat capabilities</SubHead>
               {TEAMS.filter((t) => (seatLocal[t] ?? aiCtl[t]) === "ai").map((t) => {
                 const caps = aiCapsFor(t, (aiCtl || {}).__caps);
                 return (
@@ -2550,8 +2571,8 @@ function Facilitator({ sh, game, onExit }) {
                     <span className="w-24 font-bold">{t}</span>
                     {["table", "amend", "endorse", "speak"].map((c) => (
                       <button key={c} onClick={() => toggleCap(t, c)} disabled={!!busy}
-                        className="px-2 py-1 rounded text-xs font-bold"
-                        style={caps[c] ? { background: CHARCOAL, color: GOLD } : { background: "white", border: `1px solid ${CHARCOAL}`, color: CHARCOAL, opacity: 0.6 }}>
+                        className="px-2 py-1 rounded-lg text-xs font-bold"
+                        style={caps[c] ? chip(true) : { ...chip(false), opacity: 0.6 }}>
                         {c}{caps[c] ? " ✓" : " ✗"}
                       </button>
                     ))}
@@ -2560,11 +2581,10 @@ function Facilitator({ sh, game, onExit }) {
               })}
             </div>
           )}
-
           {/* ---- Endorsement override ---- */}
           {props.filter((p) => p.active).length > 0 && (
             <div className="mb-6">
-              <h3 className="font-bold tracking-wide mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>ENDORSEMENT OVERRIDE <span className="font-normal text-xs opacity-60">(force or remove any endorsement; logged. A draft adopts when every other delegation has endorsed it; the author's endorsement is implied)</span></h3>
+              <SubHead note={<>Force or remove any endorsement; logged. A draft adopts when every other delegation has endorsed it; the author's endorsement is implied</>}>Endorsement override</SubHead>
               {orderDrafts(props.filter((p) => p.active), endo).map((p) => (
                 <div key={p.id} className="mb-2 text-xs">
                   <div className="font-bold mb-1">Draft by {p.team} <span className="opacity-60" style={{ fontFamily: MONO_FONT }}>{p.id}</span>
@@ -2576,8 +2596,8 @@ function Facilitator({ sh, game, onExit }) {
                       const on = typeof ((endo[p.id] || {})[t]) === "number";
                       return (
                         <button key={t} onClick={() => gmEndorse(t, p.id, !on)} disabled={!!busy}
-                          className="px-2 py-1 rounded font-bold"
-                          style={on ? { background: GREEN, color: "white" } : { background: "white", border: `1px solid ${CHARCOAL}`, color: CHARCOAL }}>
+                          className="px-2 py-1 rounded-lg font-bold"
+                          style={on ? { background: GREEN, color: "white" } : chip(false)}>
                           {t}{on ? " ✓" : ""}
                         </button>
                       );
@@ -2587,71 +2607,150 @@ function Facilitator({ sh, game, onExit }) {
               ))}
             </div>
           )}
-
-          {/* ---- Act as delegation (failsafe) ---- */}
-          <h3 className="font-bold tracking-wide mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>ACT AS DELEGATION <span className="font-normal text-xs opacity-60">(failsafe — every action is logged as GM-substituted)</span></h3>
-          <div className="p-3 rounded mb-6" style={{ background: "white", border: `1px solid ${LIGHTGOLD}` }}>
+          <SubHead note={<>Failsafe — every action is logged as GM-substituted</>}>Act as delegation</SubHead>
+          <div className="p-3 rounded-lg mb-6" style={{ background: "white", border: `1px solid ${COLOR.line}` }}>
             <div className="flex flex-wrap gap-1 mb-3">
               {TEAMS.map((t) => (
                 <button key={t} onClick={() => { setSubTeam(t); const mine = props.find((p) => p.team === t && p.active); setSubDraft(mine ? mine.terms : {}); }}
-                  className="px-2 py-1 rounded text-xs font-bold"
-                  style={subTeam === t ? { background: CHARCOAL, color: GOLD } : { background: PAPER, border: `1px solid ${LIGHTGOLD}`, color: CHARCOAL }}>{t}</button>
+                  className="px-2 py-1 rounded-lg text-xs font-bold"
+                  style={subTeam === t ? chip(true) : chip(false)}>{t}</button>
               ))}
             </div>
-            <div className="text-xs font-bold tracking-wide opacity-70 mb-1">TABLE / AMEND A DRAFT FOR {subTeam}</div>
+            <div className="text-xs font-bold tracking-wide opacity-70 mb-1">Table or amend a draft for {subTeam}</div>
             <TermForm terms={subDraft} setTerms={setSubDraft} />
             <button onClick={subTable} disabled={!!busy || !complete(subDraft) || !!flags.adoptedId}
-              className="px-3 py-2 rounded font-bold text-sm mb-4" style={{ background: CHARCOAL, color: GOLD }}>
+              className="px-3 py-2 rounded-lg font-bold text-sm mb-4" style={{ background: CHARCOAL, color: GOLD }}>
               {props.some((p) => p.team === subTeam && p.active) ? `Amend ${subTeam}'s draft` : `Table for ${subTeam}`}
             </button>
-            <div className="text-xs font-bold tracking-wide opacity-70 mb-1">FILE A COMMUNIQUÉ FOR {subTeam}</div>
+            <div className="text-xs font-bold tracking-wide opacity-70 mb-1">File a statement for {subTeam}</div>
             <div className="flex flex-wrap gap-1 mb-1">
               {POSTURES.map((p) => (
-                <button key={p} onClick={() => setSubPosture(p)} className="px-2 py-1 rounded text-xs font-bold"
-                  style={subPosture === p ? { background: CHARCOAL, color: GOLD } : { background: PAPER, border: `1px solid ${LIGHTGOLD}`, color: CHARCOAL }}>{p}</button>
+                <button key={p} onClick={() => setSubPosture(p)} className="px-2 py-1 rounded-lg text-xs font-bold"
+                  style={subPosture === p ? chip(true) : chip(false)}>{p}</button>
               ))}
             </div>
             <div className="flex flex-wrap gap-1 mb-2">
               {["SITUATION", ...TEAMS.filter((t) => t !== subTeam)].map((sj) => (
-                <button key={sj} onClick={() => setSubSubject(sj)} className="px-2 py-1 rounded text-xs"
-                  style={subSubject === sj ? { background: CHARCOAL, color: GOLD } : { background: PAPER, border: `1px solid ${LIGHTGOLD}`, color: CHARCOAL }}>{sj}</button>
+                <button key={sj} onClick={() => setSubSubject(sj)} className="px-2 py-1 rounded-lg text-xs"
+                  style={subSubject === sj ? chip(true) : chip(false)}>{sj}</button>
               ))}
             </div>
             <textarea value={subText} onChange={(e) => setSubText(e.target.value.slice(0, 400))} rows={3}
               placeholder="Statement text (20–400 characters)"
-              className="w-full p-2 rounded border text-sm mb-2" style={{ borderColor: LIGHTGOLD }} />
+              className="w-full p-2 rounded-lg text-sm mb-2" style={{ borderColor: COLOR.line }} />
             <button onClick={subFile} disabled={!!busy || !pub.window.open || subText.trim().length < 20}
-              className="px-3 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: GOLD }}>
+              className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: GOLD }}>
               {pub.window.open ? `File for ${subTeam}` : "No window open"}
             </button>
           </div>
+      </Panel>
 
-
-        </div>
+      <Panel id="sec-end" title="End or export">
+      <div className="flex flex-wrap gap-2 mb-6 items-center">
+        {game?.status === "completed" ? null : flags.paused
+          ? <button onClick={resumeSession} disabled={!!busy} aria-busy={busy === "resumeSession" ? "true" : "false"} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: GREEN, color: PAPER }}>▶ Resume session</button>
+          : <button onClick={pauseSession} disabled={!!busy} aria-busy={busy === "pauseSession" ? "true" : "false"} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: RED, color: PAPER }}>❚❚ Pause session (locks all teams)</button>}
+        <button onClick={exportSession} disabled={!!busy} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
+          Export full session (JSON)
+        </button>
+        {game && game.status !== "completed" && <>
+          <button onClick={pauseForNextClass} disabled={!!busy} aria-busy={busy === "pauseForNextClass" ? "true" : "false"}
+            className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: GOLD, color: CHARCOAL, fontFamily: BODY_HI }}>❚❚ Pause for next class</button>
+          <button onClick={() => setConfirmEnd(true)} disabled={!!busy} aria-busy={busy === "endGame" ? "true" : "false"}
+            className="px-3 py-2 rounded-lg font-bold text-sm" style={chip(false, true)}>End game</button>
+        </>}
+        {game?.status === "completed" && <span className="text-sm font-bold" style={{ color: RED }}>This game has ended — results are read-only.</span>}
       </div>
+      {game && game.status !== "completed" && flags.paused && (
+        <div className="text-sm mb-4 -mt-4" style={{ color: GREEN }}>Students can rejoin now. Press <b>Resume session</b> when everyone is back in.</div>
+      )}
+      {exportText != null && (
+        <div className="p-3 rounded-lg mb-4" style={{ background: PLATE }}>
+          <div className="text-xs pz-label mb-2" style={{ opacity: 0.7 }}>SESSION EXPORT · {S.meta.id} · {new Date().toLocaleString()}</div>
+          <div className="flex flex-wrap gap-2 mb-2">
+            <button onClick={copyExport} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Copy to clipboard</button>
+            <button onClick={openExportTab} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Open in new tab</button>
+            <button onClick={() => setExportText(null)} className="px-3 py-2 rounded-lg text-sm" style={chip(false)}>Close</button>
+          </div>
+          <textarea readOnly value={exportText} onFocus={(e) => e.target.select()} className="w-full text-xs p-2 rounded-lg" rows={6}
+            style={{ fontFamily: MONO_FONT, background: "white", color: CHARCOAL, border: 0 }} />
+          <div className="text-xs opacity-70 mt-1">Paste into any text file and save it as <b>.json</b>. To play on from it later, choose <b>New game</b> on your dashboard and pick this file.</div>
+        </div>
+      )}
+      <div className="text-xs opacity-70 mb-2" style={{ maxWidth: 520 }}>Pause session is for a short break: it locks every team console and suspends the clock and press window. At the end of class use Pause for next class; the game is saved and resumes from your dashboard. Export keeps a copy for the debrief.</div>
+        <div className="mt-4"><SubHead>Game control</SubHead></div>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={reveal} disabled={!!busy} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
+          {flags.revealed ? "Hide scores" : "Reveal scores (debrief)"}
+        </button>
+        {!modeOf(S).implemented && <span className="self-center text-xs" style={{ color: COLOR.goldText }}>Scores are accord rules: not valid for a {modeOf(S).name.toLowerCase()}.</span>}
+        <button onClick={collapse} disabled={!!busy || !!flags.adoptedId} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: RED, color: PAPER }}>
+          Declare collapse
+        </button>
+        <button onClick={() => setConfirmReset(true)} disabled={!!busy} className="px-3 py-2 rounded-lg font-bold text-sm"
+          style={chip(false, true)}>Reset game</button>
+        {confirmEnd && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: "rgba(16,19,20,0.75)" }} onClick={() => setConfirmEnd(false)}>
+            <div className="p-5 rounded-lg max-w-md" style={{ background: PAPER, color: CHARCOAL }} onClick={(e) => e.stopPropagation()}>
+              <div className="font-bold text-lg mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.04em" }}>END THIS GAME?</div>
+              <div className="text-sm mb-4">The clock stops for good and nobody can make further moves. Students keep read-only access to the results, and the code <b>{game?.code.toUpperCase()}</b> is released. To continue in a later class instead, use <b>Pause for next class</b>.</div>
+              <div className="flex gap-2 justify-end">
+                <button onClick={() => setConfirmEnd(false)} className="px-3 py-2 rounded-lg font-bold text-sm" style={chip(false)}>Cancel</button>
+                <button onClick={() => { setConfirmEnd(false); endGame(); }} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: RED, color: PAPER, fontFamily: BODY_HI }}>Yes, end the game</button>
+              </div>
+            </div>
+          </div>
+        )}
+        {confirmReset && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-6" style={{ background: "rgba(16,19,20,0.75)" }} onClick={() => setConfirmReset(false)}>
+            <div className="p-5 rounded-lg max-w-md" style={{ background: PAPER, color: CHARCOAL }} onClick={(e) => e.stopPropagation()}>
+              <div className="font-bold text-lg mb-2" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.04em" }}>RESET THE WHOLE GAME?</div>
+              <div className="text-sm mb-4">Every draft, endorsement, filing, score, inject and message will be erased on every device, and the clock returns to the start. This cannot be undone. If you want to keep a record, export the session first.</div>
+              <div className="flex gap-2 justify-end">
+                <button onClick={() => setConfirmReset(false)} className="px-3 py-2 rounded-lg font-bold text-sm" style={chip(false)}>Cancel</button>
+                <button onClick={() => { setConfirmReset(false); resetAll(true); }} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: RED, color: PAPER, fontFamily: BODY_HI }}>Yes, reset everything</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+      </Panel>
+
+      {INTEGRITY.length > 0 && (
+        <details className="mt-2 text-xs">
+          <summary className="cursor-pointer" style={{ color: INTEGRITY.some((f) => f.level === "hard") ? RED : COLOR.goldText }}>
+            ◆ Scenario integrity: {INTEGRITY.filter((f) => f.level === "hard").length} hard, {INTEGRITY.filter((f) => f.level === "advisory").length} advisory — cartridge checks, for authoring; open to read
+          </summary>
+          <div className="mt-1 space-y-0.5 max-h-40 overflow-y-auto">
+            {INTEGRITY.map((f, i) => (
+              <div key={i}><b style={{ color: f.level === "hard" ? RED : COLOR.goldText }}>{f.level.toUpperCase()}</b> — {f.text}</div>
+            ))}
+          </div>
+        </details>
+      )}
       {designer && <details id="sec-calibration" className="mt-6">
         <summary className="cursor-pointer font-bold tracking-wide" style={{ fontFamily: HEAD_FONT, letterSpacing: "0.06em" }}>CALIBRATION LAB & TEST BENCH <span className="font-normal text-xs opacity-60">(authoring tools; not used during play)</span></summary>
         <div className="mt-2">
-          <h3 className="font-bold tracking-wide mt-6 mb-2">CALIBRATION LAB <span className="font-normal text-xs opacity-60">(tap a filing to see the full scoring math)</span></h3>
+          <SubHead note={<>Tap a filing to see the full scoring math</>}>Calibration lab</SubHead>
           <div className="text-xs mb-2 opacity-70">Current mood <b>{pub.mood}</b> — weights E×{MOODS[pub.mood]?.we} L×{MOODS[pub.mood]?.wl} P×{MOODS[pub.mood]?.wp}
             {MOODS[pub.mood]?.favored.length ? ` \u00b7 favors ${MOODS[pub.mood].favored.join(", ")}` : ""}
             {MOODS[pub.mood]?.penalized.length ? ` \u00b7 penalizes ${MOODS[pub.mood].penalized.join(", ")}` : ""}</div>
           
-          <h3 className="font-bold tracking-wide mt-6 mb-2">TEST BENCH <span className="font-normal text-xs opacity-60">(scores a sample — affects nothing)</span></h3>
+          <SubHead note={<>Scores a sample — affects nothing</>}>Test bench</SubHead>
           <textarea value={benchText} onChange={(e) => setBenchText(e.target.value.slice(0, 400))} rows={3}
             placeholder="Paste or write a sample statement…"
-            className="w-full mb-1 px-2 py-1.5 rounded border text-sm" style={{ borderColor: GOLD, background: "white" }} />
+            className="w-full mb-1 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
           <div className="flex flex-wrap gap-1 mb-2">
             {POSTURES.map((p) => (
               <button key={p} onClick={() => setBenchPosture(p)}
-                className="px-2 py-1 rounded text-xs font-bold"
-                style={benchPosture === p ? { background: CHARCOAL, color: GOLD } : { background: PLATE, color: CHARCOAL }}>{p}</button>
+                className="px-2 py-1 rounded-lg text-xs font-bold"
+                style={benchPosture === p ? chip(true) : chip(false)}>{p}</button>
             ))}
           </div>
           <button onClick={runBench} disabled={!!busy || benchText.trim().length < 10}
-            className="px-4 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Score sample</button>
+            className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Score sample</button>
           {benchResult && (
-            <div className="mt-2 p-2 rounded text-xs" style={{ background: LIGHTGOLD }}>
+            <div className="mt-2 p-2 rounded-lg text-xs" style={{ background: LIGHTGOLD }}>
               {benchResult.pending && "Scoring…"}
               {benchResult.error && <span style={{ color: RED }}>Error: {benchResult.error}</span>}
               {benchResult.sx && (<>
@@ -2665,16 +2764,16 @@ function Facilitator({ sh, game, onExit }) {
             </div>
           )}
 
-          <h3 className="font-bold tracking-wide mt-6 mb-2">CALIBRATION EXAMPLES <span className="font-normal text-xs opacity-60">({exemplars.length}/8 — sent with every future scoring call)</span></h3>
+          <SubHead note={<>{exemplars.length}/8 — sent with every future scoring call</>}>Calibration examples</SubHead>
           <div className="text-xs opacity-70 mb-2">Grade a statement yourself; the scorer is instructed to match your standard. Persists across games.</div>
           <textarea value={exForm.text} onChange={(e) => setExForm({ ...exForm, text: e.target.value.slice(0, 400) })} rows={2}
-            placeholder="Statement text…" className="w-full mb-1 px-2 py-1.5 rounded border text-sm" style={{ borderColor: GOLD, background: "white" }} />
+            placeholder="Statement text…" className="w-full mb-1 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
           <div className="flex gap-2 items-center mb-1 text-xs">
             {["e", "l", "p"].map((k) => (
               <label key={k} className="flex items-center gap-1">
                 <b>{k.toUpperCase()}</b>
                 <select value={exForm[k]} onChange={(e) => setExForm({ ...exForm, [k]: e.target.value })}
-                  className="px-1 py-0.5 rounded border" style={{ borderColor: GOLD, background: "white" }}>
+                  className="px-1 py-0.5 rounded-lg border" style={DASH_INPUT}>
                   {[0, 1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
               </label>
@@ -2684,12 +2783,12 @@ function Facilitator({ sh, game, onExit }) {
           </div>
           <input value={exForm.note} onChange={(e) => setExForm({ ...exForm, note: e.target.value.slice(0, 200) })}
             placeholder="Why you graded it this way (optional but helps)"
-            className="w-full mb-2 px-2 py-1.5 rounded border text-sm" style={{ borderColor: GOLD, background: "white" }} />
+            className="w-full mb-2 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
           <button onClick={addExemplar} disabled={!!busy || exForm.text.trim().length < 10}
-            className="px-4 py-2 rounded font-bold text-sm" style={{ background: CHARCOAL, color: GOLD }}>Add calibration example</button>
+            className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: GOLD }}>Add calibration example</button>
           <div className="mt-2 space-y-1 max-h-40 overflow-y-auto">
             {exemplars.map((x) => (
-              <div key={x.id} className="text-xs p-1.5 rounded flex justify-between gap-2" style={{ background: "white", border: `1px solid ${LIGHTGOLD}` }}>
+              <div key={x.id} className="text-xs p-1.5 rounded-lg flex justify-between gap-2" style={{ background: "white", border: `1px solid ${COLOR.line}` }}>
                 <span><b style={{ fontFamily: MONO_FONT }}>E{x.e} L{x.l} P{x.p}{x.ad ? " ⚠" : ""}</b> “{x.text.slice(0, 70)}{x.text.length > 70 ? "…" : ""}”</span>
                 <button onClick={() => dropExemplar(x.id)} className="font-bold shrink-0" style={{ color: RED }}>remove</button>
               </div>
@@ -2697,7 +2796,7 @@ function Facilitator({ sh, game, onExit }) {
           </div>
         </div>
       </details>}
-      </div>
+      </main>
       </div>
     </div>
   );
