@@ -1042,6 +1042,21 @@ function SeatToggle({ team, value, onToggle }) {
 
 
 /* ================= PROJECTOR ================= */
+/* Nobody scrolls a room display, so a projector column that overflows tightens
+   itself one step at a time, up to `max`. Whatever `shape` describes (counts,
+   window size) changing starts again from the roomy layout. On narrow screens
+   the columns grow with their content, so nothing tightens. */
+function useFit(shape, max) {
+  const ref = React.useRef(null);
+  const [fit, setFit] = useState({ shape, level: 0 });
+  const level = fit.shape === shape ? fit.level : 0;
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && level < max && el.scrollHeight > el.clientHeight + 1) setFit({ shape, level: level + 1 });
+  });
+  return [ref, level];
+}
+
 function Projector({ sh }) {
   const { clock, props, endo, injects, flags, pub, comms, ann } = sh;
   const [now, setNow] = useState(Date.now());
@@ -1092,6 +1107,10 @@ function Projector({ sh }) {
   const leadSent = lead ? pub.sentiment[lead.p.id] : null;
   const featured = adopted || lead?.p; // whose endorsements are listed seat by seat
   const announcement = liveAnnouncement(ann, now);
+  const shape = [window.innerWidth, window.innerHeight, live.length, winOpen, !!announcement, !!adopted, !!collapsed, pub.mood].join("|");
+  const [tableRef, tableFit] = useFit(shape, 2);   // 1: short option names, 2: smaller type
+  const [boardRef, boardFit] = useFit(shape, 2);   // 1: one combined list, 2: smaller type
+  const optionText = (iss, v) => (tableFit > 0 && iss.pillOptions?.[v]) || (iss.options[v] ?? "—");
   const credibility = TEAMS.map((t) => ({ t, val: pub.cred[t] ?? S.scoring.startCred })).sort((a, b) => b.val - a.val);
   const heading = (text) => <h2 style={{ margin: "0 0 0.6em", fontSize: "0.85em", fontWeight: 600, letterSpacing: "0.14em", color: COLOR.gold }}>{text.toUpperCase()}</h2>;
   const quiet = (text) => <div style={{ color: COLOR.onDarkMuted }}>{text}</div>;
@@ -1165,7 +1184,7 @@ function Projector({ sh }) {
           })}
         </section>
 
-        <section className="flex flex-col gap-3 lg:overflow-y-auto [&>*]:shrink-0" style={{ minWidth: 0 }}>
+        <section ref={tableRef} className={`flex flex-col ${tableFit ? "gap-2" : "gap-3"} lg:overflow-y-auto [&>*]:shrink-0`} style={{ minWidth: 0, fontSize: tableFit > 1 ? "0.85em" : undefined }}>
           {!HIDE_INTL_MOOD && <MoodPanel moodKey={pub.mood} />}
           <div>{heading("Proposals on the table")}</div>
           {live.length === 0 && quiet("No proposals tabled yet.")}
@@ -1196,7 +1215,7 @@ function Projector({ sh }) {
                       <th scope="row" className="text-left px-2 py-2" style={{ fontSize: "0.85em", color: COLOR.onDarkMuted }}>{shortLabel(iss)}</th>
                       {live.map((p) => (
                         <td key={p.id} className="px-2 py-2" style={{ fontWeight: featured?.id === p.id ? 600 : 400, color: featured?.id === p.id ? COLOR.paper : COLOR.onDarkSoft }}>
-                          {iss.options[p.terms[iss.id]] ?? "—"}
+                          {optionText(iss, p.terms[iss.id])}
                         </td>
                       ))}
                     </tr>
@@ -1213,7 +1232,7 @@ function Projector({ sh }) {
                 const pending = pendingList(endo, featured.id).includes(t);
                 return (
                   <span key={t} className="rounded-full px-3 py-1" style={{ fontSize: "0.9em", fontWeight: 600, ...(yes ? { background: COLOR.green, color: "#fff" } : { border: `1px dashed ${pending ? COLOR.gold : COLOR.onDarkMuted}`, color: pending ? COLOR.goldSoft : COLOR.onDarkSoft }) }}>
-                    {FLAGS[t]} {nameOf(t)}{yes ? "" : pending ? ", reaffirming" : ", not yet"}
+                    {FLAGS[t]} {nameOf(t)}{yes ? "" : pending ? ", reaffirming" : tableFit ? "" : ", not yet"}
                   </span>
                 );
               })}
@@ -1230,7 +1249,8 @@ function Projector({ sh }) {
           )}
         </section>
 
-        <section className="flex flex-col gap-2 lg:overflow-y-auto [&>*]:shrink-0">
+        <section ref={boardRef} className="flex flex-col gap-2 lg:overflow-y-auto [&>*]:shrink-0" style={{ fontSize: boardFit > 1 ? "0.85em" : undefined }}>
+          {boardFit === 0 && <>
           <div>{heading("Delegation credibility")}</div>
           <div className="px-4 py-3 flex flex-col gap-2" style={panel}>
             {credibility.map(({ t, val }) => (
@@ -1243,15 +1263,33 @@ function Projector({ sh }) {
             ))}
           </div>
 
-          <div className="mt-2">{heading(adopted ? "Final standings" : "Standings")}</div>
-          {!board && quiet("Standings appear once a proposal is tabled.")}
+          </>}
+
+          <div className={boardFit ? "" : "mt-2"}>{heading(adopted ? "Final standings" : !board && boardFit ? "Delegation credibility" : "Standings")}</div>
+          {!board && !boardFit && quiet("Standings appear once a proposal is tabled.")}
+          {boardFit > 0 && (
+            <div className="flex justify-end gap-3 px-4" style={{ fontSize: "0.8em", color: COLOR.onDarkMuted }}>
+              <span>Credibility</span>{board && <span>Score</span>}
+            </div>
+          )}
+          {/* A crowded game: one list carries credibility and rank together. */}
+          {!board && boardFit > 0 && (
+            <ul className="flex flex-col gap-1 list-none p-0 m-0">
+              {credibility.map(({ t, val }) => (
+                <li key={t} className="flex justify-between gap-3 rounded-lg px-4 py-0.5" style={{ background: COLOR.ink, fontWeight: 600 }}>
+                  <span>{FLAGS[t]} {nameOf(t)}</span><span style={{ fontFamily: MONO_FONT }}>{val}</span>
+                </li>
+              ))}
+            </ul>
+          )}
           {board && <>
             <ol className="flex flex-col gap-1 list-none p-0 m-0">
               {board.map((r, n) => (
-                <li key={r.t} className="flex items-center gap-3 rounded-lg px-4 py-1" style={{ background: n === 0 ? COLOR.gold : COLOR.ink, color: n === 0 ? COLOR.deep : COLOR.paper }}>
+                <li key={r.t} className={`flex items-center gap-3 rounded-lg px-4 ${boardFit ? "py-0.5" : "py-1"}`} style={{ background: n === 0 ? COLOR.gold : COLOR.ink, color: n === 0 ? COLOR.deep : COLOR.paper }}>
                   <b style={{ fontFamily: MONO_FONT, width: "1.5em" }}>{n + 1}</b>
                   <span className="flex-1" style={{ fontWeight: 600 }}>{FLAGS[r.t]} {nameOf(r.t)}{MEDIATORS.includes(r.t) && <span style={{ fontWeight: 400, fontSize: "0.85em" }}> (mediator)</span>}</span>
-                  <b style={{ fontFamily: MONO_FONT }}>{flags.revealed ? r.pct : "—"}</b>
+                  {boardFit > 0 && <span style={{ fontFamily: MONO_FONT }}>{pub.cred[r.t] ?? S.scoring.startCred}</span>}
+                  <b className="text-right" style={{ fontFamily: MONO_FONT, minWidth: "2.5em" }}>{flags.revealed ? r.pct : "—"}</b>
                 </li>
               ))}
             </ol>
