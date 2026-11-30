@@ -996,7 +996,7 @@ const HEAD_FONT  = FONT;   // headings, eyebrows, source tags
 const SyncDot = ({ sync, dark }) => (
   <span className="text-xs font-bold" style={{ fontFamily: MONO_FONT,
     color: sync === "ok" ? "#4caf7d" : sync === "fail" ? "#ff8a70" : (dark ? "#999" : "#888") }}>
-    {sync === "ok" ? "● SYNC LIVE" : sync === "fail" ? "○ NOT SYNCING — check Claude login & use the published link" : "◌ connecting…"}
+    {sync === "ok" ? "● SYNC LIVE" : sync === "fail" ? "○ NOT SYNCING — check your connection or sign in again" : "◌ connecting…"}
   </span>
 );
 
