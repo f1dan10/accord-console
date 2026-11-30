@@ -6,7 +6,7 @@ import { normalizeCartridge, designRules, readCartridgeFile, summarize, blankCar
 import {
   S, loadEngine, TEAMS, N_TEAMS, DELEG, MEDIATORS, MATRIX, ISSUES, PRIORITY_W, MAX_SCORE,
   RED_LINE_MODE, TERM_FIELDS, EMPTY_TERMS, DEAL_W_PCT, CRED_W_PCT, MAX_LIVE_DRAFTS, AI_CFG, AI_DEFAULTS,
-  issueWeight, issueWeightFor, maxScoreFor, noDealPct, crossedRedLines, complete, shortLabel,
+  issueWeight, issueWeightFor, maxScoreFor, noDealPct, noDealScore, crossedRedLines, complete, shortLabel,
   scoreTerms, dealPct, blendedPct, nameOf,
   remainingOf, endorserList, pendingList, leadingProposal,
   AI_CAPS_ALL, aiCapsFor, idealTerms, aiValue, aiReserve, concessionCost, composeAiDraft, worstIssueFor, aiDecide,
@@ -1070,10 +1070,12 @@ function Projector({ sh }) {
   const adopted = flags.adoptedId ? props.find((p) => p.id === flags.adoptedId) : null;
   const collapsed = flags.collapsed || (!adopted && rem === 0 && clock.endsAt);
   const lead = leadingProposal(props, endo);
-  const board = (adopted || lead) && (
+  // With no deal, the drafts left on the table score nothing: walk-away values do.
+  const noDeal = collapsed && !adopted;
+  const board = (adopted || lead || noDeal) && (
     TEAMS.map((t) => ({
       t,
-      pct: blendedPct(t, (adopted || lead.p).terms, !!adopted, pub.cred[t]),
+      pct: noDeal ? noDealScore(t, pub.cred[t]) : blendedPct(t, (adopted || lead.p).terms, !!adopted, pub.cred[t]),
     })).sort((a, b) => b.pct - a.pct)
   );
   const seenInj = new Set();
@@ -1254,8 +1256,8 @@ function Projector({ sh }) {
               ))}
             </ol>
             <div style={{ fontSize: "0.9em", color: COLOR.onDarkMuted }}>
-              {flags.revealed ? `Final = ${DEAL_W_PCT}% deal outcome + ${CRED_W_PCT}% public credibility.` : "Rank order only. Scores stay sealed until the debrief."}
-              {!adopted && lead ? " Based on the leading draft." : ""}
+              {flags.revealed ? `Final = ${DEAL_W_PCT}% ${noDeal ? "walk-away value" : "deal outcome"} + ${CRED_W_PCT}% public credibility.` : "Rank order only. Scores stay sealed until the debrief."}
+              {noDeal ? " No deal: based on walk-away values." : !adopted && lead ? " Based on the leading draft." : ""}
             </div>
           </>}
         </section>
@@ -1611,7 +1613,7 @@ function DelegationTable({ props, endo, flags, pub, comms, clock, rem, seats, wi
     const cred = pub.cred[t] ?? S.scoring.startCred;
     const deal = basis ? dealPct(t, basis.terms, !!adopted) : 0;
     const final = collapsed && !adopted
-      ? Math.round(S.scoring.dealWeight * noDealPct(t) + S.scoring.credWeight * cred)
+      ? noDealScore(t, cred)
       : basis ? Math.round(S.scoring.dealWeight * deal + S.scoring.credWeight * cred) : 0;
     return { t, cred, deal, final };
   }).sort((a, b) => b.final - a.final || b.cred - a.cred);
@@ -1677,7 +1679,7 @@ function DelegationTable({ props, endo, flags, pub, comms, clock, rem, seats, wi
       </div>
       <div className="text-xs mt-2" style={{ color: COLOR.muted }}>Statements filed: {TEAMS.map((t) => `${nameOf(t)} ${comms.filter((c) => c.team === t).length}`).join(" · ")}</div>
       {collapsed && !adopted && (
-        <div className="text-xs mt-1" style={{ color: COLOR.redText }}>No deal: all final scores are zero. The credibility column still shows who won the public argument; use it in the debrief.</div>
+        <div className="text-xs mt-1" style={{ color: COLOR.redText }}>No deal: each final score counts the delegation's walk-away value in place of a deal score, plus credibility. The credibility column shows who won the public argument; use it in the debrief.</div>
       )}
     </Panel>
   );
@@ -4417,7 +4419,7 @@ const HOW_TO_PLAY = [
   "Your delegation has private priorities. Only you see how much each deal is worth to you.",
   "Table a draft proposal, or endorse another delegation's. A draft is adopted when every delegation endorses it.",
   "When a press window opens, file a public statement from your ministry. It changes your credibility.",
-  "Watch the clock. If it runs out with no adopted deal, nobody scores.",
+  "Watch the clock. If it runs out with no adopted deal, your delegation gets only its walk-away value, plus the credibility it earned.",
 ];
 function WaitingRoom({ game, onLeave }) {
   return (

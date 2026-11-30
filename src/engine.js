@@ -61,6 +61,8 @@ export const maxScoreFor = (team) => ISSUES.reduce((s, i) => s + issueWeightFor(
    holding if talks collapse (cartridge `noDealPct` on the delegation, 0–100).
    Replaces the universal collapse-to-zero. */
 export const noDealPct = (team) => Math.max(0, Math.min(100, (DELEG[team] && DELEG[team].noDealPct) || 0));
+/* The final score when talks collapse: the no-deal value stands in for the deal. */
+export const noDealScore = (team, cred) => Math.round(S.scoring.dealWeight * noDealPct(team) + S.scoring.credWeight * (cred ?? S.scoring.startCred));
 /* v1.5 — Red lines. cartridge delegation.redLines = { issueId: [optionIdx,...] }.
    mechanics.redLineMode "hard" (default when redLines exist): the delegation
    cannot endorse a package containing its red line; the console says why.
@@ -242,8 +244,8 @@ export function aiDecide(team, snapshot, now, mem, totalMs) {
     else if (pending && v < reserve) actions.push({ type: "withdraw", pid: p.id });
   }
 
-  /* 1b — Desperation floor: the collapse rule scores everyone zero, so
-     in the last stretch sign the best available draft if it beats nothing. */
+  /* 1b — Desperation floor: in the last stretch sign the best available
+     draft if it is worth at least a small floor. */
   if (remFrac < AI_CFG.desperationFrac && others.length) {
     const best = others.map((p) => ({ p, v: aiValue(team, p.terms) })).sort((a, b) => b.v - a.v)[0];
     if (best.v >= AI_CFG.collapseFloor && !endorserList(endo, best.p.id).includes(team)) {
