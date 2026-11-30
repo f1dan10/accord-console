@@ -7,7 +7,7 @@ import {
   S, loadEngine, TEAMS, N_TEAMS, DELEG, MEDIATORS, MATRIX, ISSUES, PRIORITY_W, MAX_SCORE,
   RED_LINE_MODE, TERM_FIELDS, EMPTY_TERMS, DEAL_W_PCT, CRED_W_PCT, MAX_LIVE_DRAFTS, AI_CFG, AI_DEFAULTS,
   issueWeight, issueWeightFor, maxScoreFor, noDealPct, crossedRedLines, complete, shortLabel,
-  scoreTerms, dealPct, blendedPct, termsLabel,
+  scoreTerms, dealPct, blendedPct,
   remainingOf, endorserList, pendingList, leadingProposal,
   AI_CAPS_ALL, aiCapsFor, idealTerms, aiValue, aiReserve, concessionCost, composeAiDraft, worstIssueFor, aiDecide,
 } from "./engine.js";
@@ -989,8 +989,6 @@ function useGlobalSetup() {
    (see theme.js). The roles are kept so screens can differ in weight. */
 const BODY_FONT  = FONT;   // prose, option text, injects
 const BODY_HI    = FONT;   // controls that need presence
-const LABEL_FONT = FONT;   // labels, table headers, openers
-const FIG_FONT   = MONO;   // figures, clocks, dial glyphs
 const MONO_FONT  = MONO;   // readouts, dispatch lines
 const HEAD_FONT  = FONT;   // headings, eyebrows, source tags
 
@@ -1001,18 +999,7 @@ const SyncDot = ({ sync, dark }) => (
     {sync === "ok" ? "● SYNC LIVE" : sync === "fail" ? "○ NOT SYNCING — check Claude login & use the published link" : "◌ connecting…"}
   </span>
 );
-const GoldRule = () => <div style={{ height: 3, background: GOLD }} />;
 
-function TermPills({ terms, dark }) {
-  return (
-    <div className="flex flex-wrap gap-1 mt-1">
-      {termsLabel(terms).map((l, i) => (
-        <span key={i} className="text-xs px-2 py-0.5 rounded-full"
-          style={{ background: dark ? "#31383a" : LIGHTGOLD, color: dark ? PAPER : CHARCOAL }}>{l}</span>
-      ))}
-    </div>
-  );
-}
 /* Game types other than accord can be authored and played, but the engine has
    no scoring rubric for them yet (GAME_MODES in cartridge.js). Wherever scores
    or a scenario choice appear, say so plainly rather than show accord numbers
@@ -1090,7 +1077,7 @@ function Projector({ sh }) {
   const rem = remainingOf(clock, now);
   const winOpen = pub.window.open && pub.window.endsAt > now;
   const winRem = winOpen ? Math.max(0, pub.window.endsAt - now) : 0;
-  const live = props.filter((p) => p.active).sort((a, b) => b.ts - a.ts);
+  const live = orderDrafts(props.filter((p) => p.active), endo);
   const adopted = flags.adoptedId ? props.find((p) => p.id === flags.adoptedId) : null;
   const collapsed = flags.collapsed || (!adopted && rem === 0 && clock.endsAt);
   const lead = leadingProposal(props, endo);
@@ -1112,142 +1099,177 @@ function Projector({ sh }) {
   ].sort((a, b) => b.ts - a.ts).slice(0, 14);
 
   const leadSent = lead ? pub.sentiment[lead.p.id] : null;
+  const featured = adopted || lead?.p; // whose endorsements are listed seat by seat
+  const announcement = liveAnnouncement(ann, now);
+  const credibility = TEAMS.map((t) => ({ t, val: pub.cred[t] ?? S.scoring.startCred })).sort((a, b) => b.val - a.val);
+  const heading = (text) => <h2 style={{ margin: "0 0 0.6em", fontSize: "0.85em", fontWeight: 600, letterSpacing: "0.14em", color: COLOR.gold }}>{text.toUpperCase()}</h2>;
+  const quiet = (text) => <div style={{ color: COLOR.onDarkMuted }}>{text}</div>;
+  const panel = { background: COLOR.ink, borderRadius: 12 };
+  const banner = (style, title, detail) => (
+    <div className="text-center px-6 py-4" style={style} role="status">
+      <div style={{ fontSize: "1.9em", fontWeight: 700 }}>{title}</div>
+      {detail && <div>{detail}</div>}
+    </div>
+  );
 
+  /* Sizes are in em from a root that follows the screen's width and height, so
+     the room display scales with the projector. On a wide screen the page is one
+     screen tall and each column scrolls by itself: the wire can't push the
+     standings out of view. */
   return (
-    <div className="min-h-screen pz-screen" style={{ background: DEEP, color: PAPER, fontFamily: BODY_FONT }}>
-      <div className="flex items-center justify-between px-8 py-3" style={{ background: CHARCOAL }}>
-        <div>
-          <Wordmark light h="38px" />
-          <div className="text-xs tracking-widest pz-label mt-0.5" style={{ color: GOLD, fontFamily: MONO_FONT }}>
-            {S.meta.projectorSubtitle}
+    <div className="min-h-screen lg:h-screen lg:flex lg:flex-col lg:overflow-hidden pz-screen text-left" style={{ background: COLOR.deep, color: COLOR.paper, fontFamily: BODY_FONT, fontSize: "clamp(12px, min(1.1vw, 1.65vh), 24px)", lineHeight: 1.35 }}>
+      <header className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 lg:px-9 py-3" style={{ borderBottom: `3px solid ${COLOR.gold}` }}>
+        <div className="flex items-center gap-5">
+          <Wordmark light h="2.4em" />
+          <div>
+            {S.meta.projectorSubtitle !== S.meta.title && <div style={{ fontSize: "0.85em", fontWeight: 600, letterSpacing: "0.14em", color: COLOR.gold }}>{S.meta.projectorSubtitle}</div>}
+            <div style={{ fontSize: "1.8em", fontWeight: 700, lineHeight: 1.2 }}>{S.meta.title}</div>
+            <SyncDot sync={sh.sync} dark />
           </div>
         </div>
-        <div className="flex items-center gap-8">
-          {!HIDE_INTL_MOOD && <MoodPanel moodKey={pub.mood} />}
+        <div className="flex flex-wrap items-center gap-7" style={{ marginLeft: "auto" }}>
+          {winOpen && (
+            <div className="rounded-xl px-5 py-3" style={{ background: COLOR.gold, color: COLOR.deep, fontWeight: 700, fontSize: "1.15em" }}>
+              Press window {pub.window.n} of {TOTAL_WINDOWS} open · <span style={{ fontFamily: MONO_FONT }}>{fmt(winRem)}</span>
+            </div>
+          )}
           <div className="text-right">
-            <div className="text-6xl tabular-nums" style={{ color: rem < 10 * 60 * 1000 ? RED : GOLD, fontFamily: FIG_FONT }}>{fmt(rem)}</div>
-            <div className="text-xs tracking-widest pz-label opacity-80" style={{ fontFamily: LABEL_FONT }}>{S.meta.clockLabel}</div>
-            <div className="mt-1"><SyncDot sync={sh.sync} dark /></div>
+            <div style={{ fontSize: "0.8em", letterSpacing: "0.12em", color: COLOR.onDarkMuted }}>{S.meta.clockLabel}</div>
+            <div style={{ fontFamily: MONO_FONT, fontWeight: 700, fontSize: "4em", lineHeight: 1, color: rem < 10 * 60 * 1000 ? "#ff8a70" : COLOR.gold }}>{fmt(rem)}</div>
           </div>
         </div>
-      </div>
-      <GoldRule />
-      {liveAnnouncement(ann, now) && (
-        <div className="text-center py-2 text-lg" style={{ background: "#101314", color: PAPER, borderBottom: `2px solid ${GOLD}` }}>
-          <span className="font-bold tracking-widest mr-3" style={{ color: GOLD }}>◆ GAMEMASTER ANNOUNCEMENT</span>
-          {liveAnnouncement(ann, now).text}
-        </div>
-      )}
+      </header>
 
-      {winOpen && (
-        <div className="text-center py-2 font-bold tracking-widest" style={{ background: LIGHTGOLD, color: CHARCOAL }}>
-          ◆ PRESS WINDOW {pub.window.n} OF {TOTAL_WINDOWS} OPEN — FILE YOUR COMMUNIQUÉ — {fmt(winRem)} ◆
+      {announcement && (
+        <div className="text-center px-6 py-3" style={{ background: COLOR.ink, borderBottom: `2px solid ${COLOR.gold}`, fontSize: "1.2em" }}>
+          <b className="mr-3" style={{ color: COLOR.gold }}>Gamemaster announcement</b>{announcement.text}
         </div>
       )}
-      {adopted && (
-        <div className="text-center py-5" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
-          <div className="text-3xl font-bold">{S.meta.adoptedBanner}</div>
-          <div className="text-sm mt-1">Proposed by {FLAGS[adopted.team]} {adopted.team} — endorsed by all delegations</div>
-        </div>
-      )}
-      {collapsed && !adopted && (
-        <div className="text-center py-5" style={{ background: RED }}>
-          <div className="text-3xl font-bold">{S.meta.collapseBanner}</div>
-          <div className="text-sm mt-1">{S.meta.collapseNote}</div>
-        </div>
-      )}
+      {adopted && banner({ background: COLOR.gold, color: COLOR.deep }, S.meta.adoptedBanner, `Proposed by ${FLAGS[adopted.team]} ${adopted.team}, endorsed by all delegations`)}
+      {collapsed && !adopted && banner({ background: COLOR.red, color: "#fff" }, S.meta.collapseBanner, S.meta.collapseNote)}
 
-      <div className="grid grid-cols-3 gap-6 p-6">
-        {/* Wire */}
-        <div>
-          <h2 className="text-lg tracking-widest mb-3" style={{ color: GOLD }}>◆ DIPLOMATIC WIRE</h2>
-          <div className="space-y-3">
-            {wire.length === 0 && <div className="opacity-80 text-sm italic">Awaiting first dispatch…</div>}
-            {wire.map((w) => w.kind === "inject" ? (
-              <div key={w.id} className="p-3 rounded" style={w.moodShift ? { background: RED, color: PAPER, borderLeft: `4px solid ${PAPER}` } : { background: "white", color: CHARCOAL, borderLeft: `4px solid ${GOLD}` }}>
-                <div className="text-xs tracking-widest pz-label font-bold" style={{ color: w.moodShift ? PAPER : "#a07800", fontFamily: MONO_FONT }}>{w.tag}{w.moodShift ? "" : " · NEWS"}</div>
-                <div className="font-bold mt-0.5">{w.title}</div>
-                <div className="text-sm mt-1" style={{ opacity: 0.9 }}>{w.body}</div>
-                {w.reaction && <div className="text-sm mt-1 italic" style={{ color: PAPER, opacity: 0.92 }}><span className="text-xs pz-label not-italic" style={{ letterSpacing: "0.14em", color: GOLD }}>HOW IT'S PLAYING</span> {w.reaction}</div>}
-              </div>
-            ) : (
-              <div key={w.id} className="p-3 rounded" style={{ background: "#101314", color: PAPER, borderLeft: `4px solid ${w.net <= -5 ? RED : GOLD}` }}>
-                <div className="text-xs tracking-widest pz-label" style={{ color: GOLD, fontFamily: MONO_FONT }}>
-                  {FLAGS[w.team]} {MINISTRY[w.team].wire} · {w.posture.toUpperCase()} · re: {w.subjectLabel}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)_minmax(0,0.9fr)] lg:grid-rows-[minmax(0,1fr)] lg:flex-1 lg:min-h-0 gap-7 px-6 lg:px-9 py-4">
+        <section className="flex flex-col gap-3 lg:overflow-y-auto [&>*]:shrink-0">
+          <div>{heading("Diplomatic wire")}</div>
+          {wire.length === 0 && quiet("Awaiting the first dispatch…")}
+          {wire.map((w, n) => {
+            const newest = n === 0, shift = w.kind === "inject" && w.moodShift, bad = w.kind !== "inject" && w.net <= -5;
+            const look = shift ? { background: COLOR.red, color: "#fff" } : newest ? { background: COLOR.paper, color: COLOR.ink } : panel;
+            const soft = shift ? "#fff" : newest ? COLOR.ink : COLOR.onDarkMuted;
+            return (
+              <article key={w.id} className="px-5 py-4" style={{ ...look, borderRadius: 12, ...(bad && { border: `2px solid ${COLOR.red}` }) }}>
+                <div style={{ fontFamily: MONO_FONT, fontSize: "0.75em", fontWeight: 700, color: shift ? "#fff" : newest ? COLOR.redText : COLOR.onDarkMuted }}>
+                  {w.kind === "inject" ? w.tag : `${FLAGS[w.team]} ${MINISTRY[w.team].wire} · ${w.posture.toUpperCase()} · re: ${w.subjectLabel}`}{newest ? " · NEW" : ""}
                 </div>
-                <div className="text-sm mt-1">“{w.text}”</div>
-                <div className="text-xs mt-1 italic" style={{ color: w.net <= -5 ? "#ff8a70" : w.net >= 2 ? GOLD : PAPER, opacity: 0.9 }}>
-                  {receptionLabel(w.net)}
+                {w.kind === "inject" ? <>
+                  <div className="mt-1" style={{ fontSize: newest ? "1.25em" : "1.05em", fontWeight: 700 }}>{w.title}</div>
+                  <div className="mt-1" style={{ fontSize: "0.95em", color: newest || shift ? "inherit" : COLOR.onDarkSoft }}>{w.body}</div>
+                  {w.reaction && <div className="mt-1" style={{ fontSize: "0.9em", color: soft }}><b>How it's playing:</b> {w.reaction}</div>}
+                </> : <>
+                  <div className="mt-1">“{w.text}”</div>
+                  <div className="mt-1" style={{ fontSize: "0.9em", fontWeight: 600, color: bad ? (newest ? COLOR.redText : "#ff8a70") : soft }}>{receptionLabel(w.net)}</div>
+                </>}
+              </article>
+            );
+          })}
+        </section>
+
+        <section className="flex flex-col gap-3 lg:overflow-y-auto [&>*]:shrink-0" style={{ minWidth: 0 }}>
+          {!HIDE_INTL_MOOD && <MoodPanel moodKey={pub.mood} />}
+          <div>{heading("Proposals on the table")}</div>
+          {live.length === 0 && quiet("No proposals tabled yet.")}
+          {live.length > 0 && (
+            <div className="px-4 pb-2 overflow-x-auto" style={panel}>
+              <table className="w-full" style={{ borderCollapse: "collapse" }}>
+                <thead>
+                  <tr style={{ verticalAlign: "top" }}>
+                    <th scope="col" className="text-left px-2 py-3" style={{ fontSize: "0.8em", color: COLOR.onDarkMuted, width: "18%" }}>Issue</th>
+                    {live.map((p) => {
+                      const es = endorserList(endo, p.id), pend = pendingList(endo, p.id);
+                      const leading = featured?.id === p.id;
+                      return (
+                        <th key={p.id} scope="col" className="text-left px-2 py-3" style={{ borderTop: `3px solid ${leading ? COLOR.gold : "transparent"}` }}>
+                          <div style={{ fontSize: "0.95em" }}>{FLAGS[p.team]} {p.team} draft</div>
+                          <div style={{ fontSize: "0.85em", color: leading ? COLOR.gold : COLOR.onDarkMuted }}>
+                            {es.length + 1} of {N_TEAMS} endorsed{flags.adoptedId === p.id ? " · adopted" : leading ? " · leading" : ""}
+                          </div>
+                          {pend.length > 0 && <div style={{ fontSize: "0.8em", color: COLOR.goldSoft }}>awaiting reaffirmation: {pend.map((t) => FLAGS[t]).join(" ")}</div>}
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {ISSUES.map((iss) => (
+                    <tr key={iss.id} style={{ borderTop: "1px solid #3a4142", verticalAlign: "top" }}>
+                      <th scope="row" className="text-left px-2 py-2" style={{ fontSize: "0.85em", color: COLOR.onDarkMuted }}>{shortLabel(iss)}</th>
+                      {live.map((p) => (
+                        <td key={p.id} className="px-2 py-2" style={{ fontWeight: featured?.id === p.id ? 600 : 400, color: featured?.id === p.id ? COLOR.paper : COLOR.onDarkSoft }}>
+                          {iss.options[p.terms[iss.id]] ?? "—"}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {featured && (
+            <div className="px-5 py-3 flex flex-wrap items-center gap-2" style={panel}>
+              <span className="mr-2" style={{ fontSize: "0.9em", fontWeight: 600, color: COLOR.onDarkMuted }}>{FLAGS[featured.team]} {featured.team} draft endorsements</span>
+              {TEAMS.map((t) => {
+                const yes = t === featured.team || endorserList(endo, featured.id).includes(t);
+                const pending = pendingList(endo, featured.id).includes(t);
+                return (
+                  <span key={t} className="rounded-full px-3 py-1" style={{ fontSize: "0.9em", fontWeight: 600, ...(yes ? { background: COLOR.green, color: "#fff" } : { border: `1px dashed ${pending ? COLOR.gold : COLOR.onDarkMuted}`, color: pending ? COLOR.goldSoft : COLOR.onDarkSoft }) }}>
+                    {FLAGS[t]} {t}{yes ? "" : pending ? ", reaffirming" : ", not yet"}
+                  </span>
+                );
+              })}
+              {lead && leadSent != null && (
+                <div className="w-full flex items-center gap-3 mt-1">
+                  <span style={{ fontSize: "0.9em", fontWeight: 600, color: COLOR.onDarkMuted }}>Global public on the leading draft</span>
+                  <div className="flex-1 rounded-full overflow-hidden" style={{ height: "0.7em", background: COLOR.red }}>
+                    <div className="h-full" style={{ width: `${leadSent}%`, background: COLOR.gold, transition: "width 0.8s" }} />
+                  </div>
+                  <b style={{ fontFamily: MONO_FONT }}>{leadSent}% support</b>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section className="flex flex-col gap-2 lg:overflow-y-auto [&>*]:shrink-0">
+          <div>{heading("Delegation credibility")}</div>
+          <div className="px-4 py-3 flex flex-col gap-2" style={panel}>
+            {credibility.map(({ t, val }) => (
+              <div key={t}>
+                <div className="flex justify-between gap-3" style={{ fontWeight: 600 }}><span>{FLAGS[t]} {t}</span><span style={{ fontFamily: MONO_FONT }}>{val}</span></div>
+                <div className="rounded-full overflow-hidden mt-1" style={{ height: "0.5em", background: "#3a4142" }}>
+                  <div className="h-full rounded-full" style={{ width: `${val}%`, background: val >= 50 ? COLOR.gold : "#ff8a70", transition: "width 0.8s" }} />
                 </div>
               </div>
             ))}
           </div>
-        </div>
 
-        {/* Proposals */}
-        <div>
-          <h2 className="text-lg tracking-widest mb-3" style={{ color: GOLD }}>◆ PROPOSALS ON THE TABLE</h2>
-          {lead && leadSent != null && (
-            <div className="p-3 rounded mb-3" style={{ background: CHARCOAL }}>
-              <div className="text-xs tracking-widest pz-label opacity-80">GLOBAL PUBLIC ON THE LEADING DRAFT ({FLAGS[lead.p.team]} {lead.p.team})</div>
-              <div className="flex items-center gap-2 mt-1">
-                <div className="flex-1 h-4 rounded-full overflow-hidden" style={{ background: RED }}>
-                  <div className="h-full" style={{ width: `${leadSent}%`, background: GOLD, transition: "width 0.8s" }} />
-                </div>
-                <span className="font-bold tabular-nums">{leadSent}% support</span>
-              </div>
-            </div>
-          )}
-          <div className="space-y-3">
-            {live.length === 0 && <div className="opacity-80 text-sm italic">No proposals tabled yet.</div>}
-            {live.map((p) => {
-              const es = endorserList(endo, p.id);
-              const pend = pendingList(endo, p.id);
-              return (
-                <div key={p.id} className="p-3 rounded" style={{ background: CHARCOAL, outline: flags.adoptedId === p.id ? `3px solid ${GOLD}` : "none" }}>
-                  <div className="flex justify-between items-baseline">
-                    <div className="font-bold">{FLAGS[p.team]} {p.team} draft</div>
-                    <div className="text-2xl font-bold tabular-nums" style={{ color: es.length >= N_TEAMS - 1 ? GOLD : PAPER }}>
-                      {es.length + 1}<span className="text-sm opacity-80">/{N_TEAMS}</span>
-                    </div>
-                  </div>
-                  <TermPills terms={p.terms} dark />
-                  <div className="text-xs mt-2 opacity-80">
-                    Endorsed by: {es.length ? es.map((t) => FLAGS[t]).join(" ") : "— none yet —"}
-                    {pend.length > 0 && <span style={{ color: LIGHTGOLD }}> · awaiting reaffirmation: {pend.map((t) => FLAGS[t]).join(" ")}</span>}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Credibility + standings */}
-        <div>
-          <h2 className="text-lg tracking-widest mb-3" style={{ color: GOLD }}>◆ DELEGATION CREDIBILITY</h2>
-          <div className="space-y-2 mb-6">
-            {TEAMS.map((t) => <CredBar key={t} team={t} val={pub.cred[t] ?? S.scoring.startCred} dark />)}
-          </div>
-          <h2 className="text-lg tracking-widest mb-3" style={{ color: GOLD }}>
-            ◆ STANDINGS {adopted ? "— FINAL" : lead ? "· vs leading draft" : ""}
-          </h2>
-          {!board && <div className="opacity-80 text-sm italic">Standings appear once a proposal is tabled.</div>}
-          {board && (
-            <div className="space-y-2">
-              {board.map((r, i) => (
-                <div key={r.t} className="flex items-center gap-3 p-2 rounded" style={{ background: i === 0 ? GOLD : CHARCOAL, color: i === 0 ? CHARCOAL : PAPER }}>
-                  <div className="w-8 text-xl font-bold">{i + 1}</div>
-                  <div className="text-2xl">{FLAGS[r.t]}</div>
-                  <div className="font-bold flex-1">{r.t}{MEDIATORS.includes(r.t) && <span className="text-xs opacity-80 ml-1">(mediator)</span>}</div>
-                  <div className="text-xl font-bold tabular-nums">{flags.revealed ? `${r.pct}` : "—"}</div>
-                </div>
+          <div className="mt-2">{heading(adopted ? "Final standings" : "Standings")}</div>
+          {!board && quiet("Standings appear once a proposal is tabled.")}
+          {board && <>
+            <ol className="flex flex-col gap-1 list-none p-0 m-0">
+              {board.map((r, n) => (
+                <li key={r.t} className="flex items-center gap-3 rounded-lg px-4 py-1" style={{ background: n === 0 ? COLOR.gold : COLOR.ink, color: n === 0 ? COLOR.deep : COLOR.paper }}>
+                  <b style={{ fontFamily: MONO_FONT, width: "1.5em" }}>{n + 1}</b>
+                  <span className="flex-1" style={{ fontWeight: 600 }}>{FLAGS[r.t]} {r.t}{MEDIATORS.includes(r.t) && <span style={{ fontWeight: 400, fontSize: "0.85em" }}> (mediator)</span>}</span>
+                  <b style={{ fontFamily: MONO_FONT }}>{flags.revealed ? r.pct : "—"}</b>
+                </li>
               ))}
-              <div className="text-xs opacity-80 mt-1">
-                {flags.revealed ? `Final = ${DEAL_W_PCT}% deal outcome + ${CRED_W_PCT}% public credibility.` : "Rank order only — scores sealed until the debrief."}
-              </div>
+            </ol>
+            <div style={{ fontSize: "0.9em", color: COLOR.onDarkMuted }}>
+              {flags.revealed ? `Final = ${DEAL_W_PCT}% deal outcome + ${CRED_W_PCT}% public credibility.` : "Rank order only. Scores stay sealed until the debrief."}
+              {!adopted && lead ? " Based on the leading draft." : ""}
             </div>
-          )}
-        </div>
+          </>}
+        </section>
       </div>
     </div>
   );
@@ -1272,9 +1294,9 @@ function MoodPanel({ moodKey }) {
     if (prev.current !== moodKey) { setFlash(true); const t = setTimeout(() => setFlash(false), 6000); prev.current = moodKey; return () => clearTimeout(t); }
   }, [moodKey]);
   return (
-    <div className="px-4 py-2 rounded max-w-xl" style={{ background: flash ? RED : DEEP, transition: "background 400ms ease", outline: flash ? `3px solid ${PAPER}` : "none" }}>
-      <div className="text-xs tracking-widest pz-label mb-1" style={{ color: flash ? PAPER : GOLD }}>◆ THE PUBLIC PULSE{flash ? " — JUST CHANGED" : " — READ IT CAREFULLY"}</div>
-      <div className="text-sm italic opacity-90" style={{ color: flash ? PAPER : undefined }}>{MOODS[moodKey]?.dispatch}</div>
+    <div className="rounded-xl px-5 py-4" style={{ background: flash ? COLOR.red : COLOR.ink, transition: "background 400ms ease", outline: flash ? `3px solid ${COLOR.paper}` : "none" }}>
+      <div className="mb-1" style={{ fontSize: "0.85em", fontWeight: 600, letterSpacing: "0.12em", color: flash ? "#fff" : COLOR.gold }}>THE PUBLIC PULSE{flash ? " · JUST CHANGED" : ""}</div>
+      <div>{MOODS[moodKey]?.dispatch}</div>
     </div>
   );
 }
