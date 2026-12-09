@@ -2,12 +2,12 @@
    links, and whoever is signed in. */
 import React from "react";
 import Wordmark from "./Wordmark.jsx";
-import { COLOR } from "./theme.js";
+import { COLOR, SECTION_HUE } from "./theme.js";
 
 export default function AppHeader({ name, role, onSignOut, sections = [], active, onSection }) {
   return (
     <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 md:px-8 py-3"
-      style={{ background: COLOR.deep, color: COLOR.paper, borderBottom: `3px solid ${COLOR.gold}` }}>
+      style={{ background: COLOR.deep, color: COLOR.paper, borderBottom: `4px solid ${COLOR.gold}` }}>
       <div className="flex items-center gap-2">
         <Wordmark light h="28px" />
         <span style={{ color: COLOR.onDarkMuted }}>accord</span>
@@ -16,10 +16,13 @@ export default function AppHeader({ name, role, onSignOut, sections = [], active
         <nav aria-label="Main" className="flex flex-wrap gap-1">
           {sections.map(([id, label]) => {
             const on = active === id;
+            const hue = SECTION_HUE[id];
             return (
               <button key={id} onClick={() => onSection(id)} aria-current={on ? "true" : undefined}
-                className="rounded-lg px-3.5 py-2 text-sm"
-                style={{ background: on ? COLOR.gold : "transparent", color: on ? COLOR.deep : COLOR.paper, fontWeight: on ? 600 : 400 }}>
+                className="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm"
+                style={{ background: on ? hue?.solid || COLOR.gold : "transparent", color: on && !hue ? COLOR.deep : COLOR.paper, fontWeight: on ? 700 : 500,
+                  boxShadow: on ? "none" : `inset 0 -3px 0 ${hue?.light || "transparent"}` }}>
+                {hue && <span aria-hidden="true" style={{ width: 9, height: 9, borderRadius: 9, background: on ? "#fff" : hue.light }} />}
                 {label}
               </button>
             );

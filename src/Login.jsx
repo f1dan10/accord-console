@@ -5,7 +5,7 @@ import { authConfigured, signIn, signUp, confirmSignUp, resendCode, forgotPasswo
 import { keepJoinWord } from "./pendingJoin.js";
 import { appPath } from "./appPath.js";
 import Wordmark from "./Wordmark.jsx";
-import { COLOR, FONT, MONO } from "./theme.js";
+import { COLOR, FONT, MONO, HUE } from "./theme.js";
 
 const INPUT = { minHeight: 48, border: `1px solid ${COLOR.field}`, borderRadius: 8, padding: "0 14px", fontSize: 15, background: "#fff", color: COLOR.ink, width: "100%" };
 const LINK = { color: COLOR.ink, background: "none", border: 0, padding: 0, cursor: "pointer", textDecoration: "underline", fontWeight: 600 };
@@ -171,7 +171,7 @@ export default function Login({ onSignedIn }) {
           )}
 
           <button type="submit" disabled={busy || !authConfigured} aria-busy={busy ? "true" : "false"} className="rounded-lg"
-            style={{ minHeight: 50, background: COLOR.ink, color: COLOR.paper, fontWeight: 600, fontSize: 16 }}>
+            style={{ minHeight: 50, background: HUE.blue.solid, color: "#fff", fontWeight: 600, fontSize: 16 }}>
             {ACTIONS[mode]}
           </button>
           {err && <div className="text-sm" role="alert" style={{ color: COLOR.redText }}>{err}</div>}

@@ -17,7 +17,7 @@ import ScenarioChat from "./ScenarioChat.jsx";
 import { clearChat } from "./builder.js";
 import Login from "./Login.jsx";
 import Wordmark from "./Wordmark.jsx";
-import { FONT, MONO, COLOR } from "./theme.js";
+import { FONT, MONO, COLOR, HUE, SECTION_HUE, PRIMARY } from "./theme.js";
 import AppHeader from "./AppHeader.jsx";
 import { takeJoinWord } from "./pendingJoin.js";
 import { appPath } from "./appPath.js";
@@ -922,7 +922,7 @@ input, textarea, select { font-family: inherit; max-width: 100%; }
 /* Never scroll sideways: the page fits the viewport; anything wider scrolls inside its own box. */
 html, body, #root { max-width: 100vw; overflow-x: clip; }  /* clip, not hidden: hidden would stop position: sticky */
 [id^="sec-"], [id^="pz-"] { scroll-margin-top: 4.5rem; }
-.pz-sidenav button:not(:disabled):hover { box-shadow: none; background: rgba(37,41,42,.08); }
+.pz-sidenav button:not(:disabled):not([aria-current]):hover { box-shadow: none; filter: brightness(0.94); }
 @media (min-width: 768px) { .pz-chat-list { width: 13rem; } }
 * { min-width: 0; }
 img, svg, video { max-width: 100%; }
@@ -1114,7 +1114,7 @@ function Projector({ sh }) {
   const credibility = TEAMS.map((t) => ({ t, val: pub.cred[t] ?? S.scoring.startCred })).sort((a, b) => b.val - a.val);
   const heading = (text) => <h2 style={{ margin: "0 0 0.6em", fontSize: "0.85em", fontWeight: 600, letterSpacing: "0.14em", color: COLOR.gold }}>{text.toUpperCase()}</h2>;
   const quiet = (text) => <div style={{ color: COLOR.onDarkMuted }}>{text}</div>;
-  const panel = { background: COLOR.ink, borderRadius: 12 };
+  const panel = { background: COLOR.night, borderRadius: 12 };
   const banner = (style, title, detail) => (
     <div className="text-center px-6 py-4" style={style} role="status">
       <div style={{ fontSize: "1.9em", fontWeight: 700 }}>{title}</div>
@@ -1383,12 +1383,12 @@ function PlayersPanel({ game, aiCtl }) {
   };
 
   return (
-    <div className="rounded-xl p-4 sm:p-5 text-sm" style={{ ...CARD, textAlign: "left" }}>
+    <div className="rounded-xl p-4 sm:p-5 text-sm" style={{ ...CARD, textAlign: "left", borderTop: `6px solid ${HUE.violet.solid}` }}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mb-3">
         <h2 style={H2}>Players <span className="text-xs" style={{ fontWeight: 400, color: COLOR.muted }}>{game.title}</span></h2>
         <div className="flex items-center gap-2">
           <span className="text-xs pz-label" style={{ opacity: 0.7 }}>Join code</span>
-          <span className="px-3 py-1 rounded-lg font-bold text-xl" style={{ background: CHARCOAL, color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.12em" }}>
+          <span className="px-3 py-1 rounded-lg font-bold text-xl" style={{ background: COLOR.deep, color: GOLD, fontFamily: MONO_FONT, letterSpacing: "0.12em" }}>
             {game.code.toUpperCase()}
           </span>
         </div>
@@ -1410,7 +1410,7 @@ function PlayersPanel({ game, aiCtl }) {
         <span className="text-xs px-2 py-1 rounded-lg" style={{ background: COLOR.paper, fontFamily: MONO_FONT }}>Observers · {countIn(OBSERVER)}</span>
         {waiting.length > 0 && (
           <button onClick={spread} disabled={spreading} aria-busy={spreading ? "true" : "false"}
-            className="px-3 py-1 rounded-lg font-bold text-xs" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
+            className="px-3 py-1 rounded-lg font-bold text-xs" style={{ background: PRIMARY, color: "#fff", fontFamily: BODY_HI }}>
             Spread waiting students across human delegations
           </button>
         )}
@@ -1498,20 +1498,26 @@ function SideNav({ groups, badges }) {
   return (
     <nav aria-label="Console sections" className="hidden lg:block shrink-0 pz-sidenav"
       style={{ width: "13.5rem", position: "sticky", top: "4.2rem", alignSelf: "flex-start", maxHeight: "calc(100vh - 4.2rem)", overflowY: "auto", padding: "1.25rem 0.75rem", textAlign: "left" }}>
-      {groups.map(([label, items]) => (
-        <div key={label} className="mb-4">
-          <div className="text-xs pz-label mb-1 px-2" style={{ opacity: 0.6, letterSpacing: "0.12em" }}>{label.toUpperCase()}</div>
-          {items.map(([id, text]) => (
-            <button key={id} onClick={() => jump(id)} aria-current={active === id ? "true" : undefined}
+      {groups.map(([label, items]) => {
+        const hue = SECTION_HUE[items[0]?.[0]] || HUE.blue;
+        return (
+        <div key={label} className="mb-4" style={{ borderLeft: `4px solid ${hue.solid}`, paddingLeft: 6 }}>
+          <div className="text-xs pz-label mb-1 px-2" style={{ color: hue.text, fontWeight: 700, letterSpacing: "0.12em" }}>{label.toUpperCase()}</div>
+          {items.map(([id, text]) => {
+            const on = active === id;
+            return (
+            <button key={id} onClick={() => jump(id)} aria-current={on ? "true" : undefined}
               className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-sm"
               style={{ boxShadow: "none", textAlign: "left", fontFamily: BODY_HI,
-                background: active === id ? CHARCOAL : "transparent", color: active === id ? GOLD : CHARCOAL }}>
+                background: on ? hue.solid : hue.soft, color: on ? "#fff" : hue.text, fontWeight: on ? 700 : 600, marginBottom: 3 }}>
               <span>{text}</span>
-              {badges && badges[id] ? <span className="px-1.5 rounded-full text-xs font-bold" style={{ background: RED, color: PAPER }}>{badges[id]}</span> : null}
+              {badges && badges[id] ? <span className="px-1.5 rounded-full text-xs font-bold" style={{ background: on ? "#fff" : RED, color: on ? RED : PAPER }}>{badges[id]}</span> : null}
             </button>
-          ))}
+            );
+          })}
         </div>
-      ))}
+        );
+      })}
     </nav>
   );
 }
@@ -2342,13 +2348,13 @@ function Facilitator({ sh, game, onExit }) {
         <LeadCard props={props} endo={endo} adoptedId={flags.adoptedId} />
       </div>
 
-      {game && <div id="sec-players"><PlayersPanel game={game} aiCtl={{ ...aiCtl, ...seatLocal }} /></div>}
+      {game && <div id="sec-players" style={{ "--hue": HUE.violet.solid }}><PlayersPanel game={game} aiCtl={{ ...aiCtl, ...seatLocal }} /></div>}
 
       <Panel id="sec-clock" title="Clock">
       <div className="flex flex-wrap gap-2">
         {[["Start", start], ["Pause", pause], ["+5 min", () => nudge(5)], ["−5 min", () => nudge(-5)], [`Reset ${deadlineMinutes()}:00`, () => clockSet(DEFAULT_CLOCK)]].map(([l, f]) => (
           <button key={l} onClick={() => act(l, f)} disabled={!!busy}
-            className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER }}>{l}</button>
+            className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff" }}>{l}</button>
         ))}
       </div>
       </Panel>
@@ -2383,7 +2389,7 @@ function Facilitator({ sh, game, onExit }) {
                         ? <span className="shrink-0 font-bold opacity-70">DONE</span>
                         : <span className="shrink-0 flex gap-1">
                             <button onClick={() => runScheduled(it)} disabled={!!busy} className="px-2 py-0.5 rounded-lg font-bold"
-                              style={{ background: CHARCOAL, color: PAPER }}>{next ? "Fire now" : "Fire"}</button>
+                              style={{ background: PRIMARY, color: "#fff" }}>{next ? "Fire now" : "Fire"}</button>
                             <button onClick={() => skipScheduled(it)} disabled={!!busy} className="px-2 py-0.5 rounded-lg font-bold"
                               style={chip(false)}>Skip</button>
                           </span>}
@@ -2419,7 +2425,7 @@ function Facilitator({ sh, game, onExit }) {
                     <input value={gmReplies[t] || ""} onChange={(e) => { if (!drafting) setHeldOrder(threadOrder); setGmReplies((r) => ({ ...r, [t]: e.target.value.slice(0, 500) })); }}
                       placeholder="Reply…" className="flex-1 px-2 py-1 rounded-lg text-xs" style={DASH_INPUT} />
                     <button onClick={() => replyGm(t)} disabled={!!busy || !(gmReplies[t] || "").trim()}
-                      className="px-2 py-1 rounded-lg text-xs font-bold" style={{ background: CHARCOAL, color: GOLD }}>Send</button>
+                      className="px-2 py-1 rounded-lg text-xs font-bold" style={{ background: PRIMARY, color: "#fff" }}>Send</button>
                   </div>
                 </div>
               );
@@ -2433,7 +2439,7 @@ function Facilitator({ sh, game, onExit }) {
             className="w-full mb-2 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
           <div className="flex flex-wrap items-center gap-2">
             <button onClick={postAnnouncement} disabled={!!busy || !annText.trim()} aria-busy={busy === "announce" ? "true" : "false"}
-              className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Post announcement</button>
+              className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff", fontFamily: BODY_HI }}>Post announcement</button>
             <span className="text-xs opacity-70">for</span>
             {[5, 10, 20, 0].map((m) => (
               <button key={m} onClick={() => setAnnMin(m)} className="px-2 py-1 rounded-lg text-xs font-bold"
@@ -2455,7 +2461,7 @@ function Facilitator({ sh, game, onExit }) {
               <div key={j.id} className="p-2 rounded-lg flex gap-3 items-start" style={{ background: firedIds.has(j.id) ? LIGHTGOLD : "white", border: `1px solid ${COLOR.line}` }}>
                 <button onClick={() => fire(j)} aria-busy={busy === j.id ? "true" : "false"} disabled={!!busy || firedIds.has(j.id)}
                   className="px-2 py-1 rounded-lg text-xs font-bold shrink-0"
-                  style={firedIds.has(j.id) ? { background: "#d8d2c4", color: "#6b6b6b" } : { background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
+                  style={firedIds.has(j.id) ? { background: "#d8d2c4", color: "#6b6b6b" } : { background: PRIMARY, color: "#fff", fontFamily: BODY_HI }}>
                   {firedIds.has(j.id) ? "SENT" : "FIRE"}</button>
                 <div>
                   <div className="text-xs tracking-widest pz-label opacity-60" style={{ fontFamily: MONO_FONT }}>
@@ -2476,7 +2482,7 @@ function Facilitator({ sh, game, onExit }) {
           <textarea value={customBody} onChange={(e) => setCustomBody(e.target.value)} placeholder="Dispatch text" rows={3}
             className="w-full mb-2 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
           <button onClick={fireCustom} disabled={!!busy || !customTitle.trim()}
-            className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER }}>Send to the wire</button>
+            className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff" }}>Send to the wire</button>
       </Panel>
 
       <div className="grid gap-5 xl:grid-cols-2">
@@ -2511,7 +2517,7 @@ function Facilitator({ sh, game, onExit }) {
                         <input value={override[c.id] ?? ""} onChange={(e) => setOverride((o) => ({ ...o, [c.id]: e.target.value }))}
                           placeholder="-10..10" className="w-20 px-1 py-0.5 rounded-lg border" style={DASH_INPUT} />
                         <button onClick={() => applyOverride(c)} disabled={!!busy}
-                          className="px-2 py-0.5 rounded-lg font-bold" style={{ background: CHARCOAL, color: GOLD }}>Apply</button>
+                          className="px-2 py-0.5 rounded-lg font-bold" style={{ background: PRIMARY, color: "#fff" }}>Apply</button>
                       </div>
                     </div>
                   )}
@@ -2541,7 +2547,7 @@ function Facilitator({ sh, game, onExit }) {
             <div className="flex gap-1 mt-2">
               <input value={chatPost} onChange={(e) => setChatPost(e.target.value.slice(0, CHAT_MAX_LEN))} onKeyDown={(e) => { if (e.key === "Enter") postTable(); }}
                 placeholder="Post to # table as the Gamemaster…" className="flex-1 px-2 py-1 rounded-lg text-xs" style={DASH_INPUT} />
-              <button onClick={postTable} disabled={!!busy || !chatPost.trim()} className="px-2 py-1 rounded-lg text-xs font-bold" style={{ background: CHARCOAL, color: GOLD }}>Post</button>
+              <button onClick={postTable} disabled={!!busy || !chatPost.trim()} className="px-2 py-1 rounded-lg text-xs font-bold" style={{ background: PRIMARY, color: "#fff" }}>Post</button>
             </div>
         </Panel>
       </div>
@@ -2664,7 +2670,7 @@ function Facilitator({ sh, game, onExit }) {
             <div className="text-xs font-bold tracking-wide opacity-70 mb-1">Table or amend a draft for {nameOf(subTeam)}</div>
             <TermForm terms={subDraft} setTerms={setSubDraft} />
             <button onClick={subTable} disabled={!!busy || !complete(subDraft) || !!flags.adoptedId}
-              className="px-3 py-2 rounded-lg font-bold text-sm mb-4" style={{ background: CHARCOAL, color: GOLD }}>
+              className="px-3 py-2 rounded-lg font-bold text-sm mb-4" style={{ background: PRIMARY, color: "#fff" }}>
               {props.some((p) => p.team === subTeam && p.active) ? `Amend ${nameOf(subTeam)}'s draft` : `Table for ${nameOf(subTeam)}`}
             </button>
             <div className="text-xs font-bold tracking-wide opacity-70 mb-1">File a statement for {nameOf(subTeam)}</div>
@@ -2684,7 +2690,7 @@ function Facilitator({ sh, game, onExit }) {
               placeholder="Statement text (20–400 characters)"
               className="w-full p-2 rounded-lg text-sm mb-2" style={{ borderColor: COLOR.line }} />
             <button onClick={subFile} disabled={!!busy || !pub.window.open || subText.trim().length < 20}
-              className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: GOLD }}>
+              className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff" }}>
               {pub.window.open ? `File for ${nameOf(subTeam)}` : "No window open"}
             </button>
           </div>
@@ -2695,7 +2701,7 @@ function Facilitator({ sh, game, onExit }) {
         {game?.status === "completed" ? null : flags.paused
           ? <button onClick={resumeSession} disabled={!!busy} aria-busy={busy === "resumeSession" ? "true" : "false"} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: GREEN, color: PAPER }}>▶ Resume session</button>
           : <button onClick={pauseSession} disabled={!!busy} aria-busy={busy === "pauseSession" ? "true" : "false"} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: RED, color: PAPER }}>❚❚ Pause session (locks all teams)</button>}
-        <button onClick={exportSession} disabled={!!busy} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
+        <button onClick={exportSession} disabled={!!busy} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff", fontFamily: BODY_HI }}>
           Export full session (JSON)
         </button>
         {game && game.status !== "completed" && <>
@@ -2713,8 +2719,8 @@ function Facilitator({ sh, game, onExit }) {
         <div className="p-3 rounded-lg mb-4" style={{ background: PLATE }}>
           <div className="text-xs pz-label mb-2" style={{ opacity: 0.7 }}>SESSION EXPORT · {S.meta.id} · {new Date().toLocaleString()}</div>
           <div className="flex flex-wrap gap-2 mb-2">
-            <button onClick={copyExport} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Copy to clipboard</button>
-            <button onClick={openExportTab} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Open in new tab</button>
+            <button onClick={copyExport} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff", fontFamily: BODY_HI }}>Copy to clipboard</button>
+            <button onClick={openExportTab} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff", fontFamily: BODY_HI }}>Open in new tab</button>
             <button onClick={() => setExportText(null)} className="px-3 py-2 rounded-lg text-sm" style={chip(false)}>Close</button>
           </div>
           <textarea readOnly value={exportText} onFocus={(e) => e.target.select()} className="w-full text-xs p-2 rounded-lg" rows={6}
@@ -2725,7 +2731,7 @@ function Facilitator({ sh, game, onExit }) {
       <div className="text-xs opacity-70 mb-2" style={{ maxWidth: 520 }}>Pause session is for a short break: it locks every team console and suspends the clock and press window. At the end of class use Pause for next class; the game is saved and resumes from your dashboard. Export keeps a copy for the debrief.</div>
         <div className="mt-4"><SubHead>Game control</SubHead></div>
       <div className="flex flex-wrap gap-2">
-        <button onClick={reveal} disabled={!!busy} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>
+        <button onClick={reveal} disabled={!!busy} className="px-3 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff", fontFamily: BODY_HI }}>
           {flags.revealed ? "Hide scores" : "Reveal scores (debrief)"}
         </button>
         {!modeOf(S).implemented && <span className="self-center text-xs" style={{ color: COLOR.goldText }}>Scores are accord rules: not valid for a {modeOf(S).name.toLowerCase()}.</span>}
@@ -2793,7 +2799,7 @@ function Facilitator({ sh, game, onExit }) {
             ))}
           </div>
           <button onClick={runBench} disabled={!!busy || benchText.trim().length < 10}
-            className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: PAPER, fontFamily: BODY_HI }}>Score sample</button>
+            className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff", fontFamily: BODY_HI }}>Score sample</button>
           {benchResult && (
             <div className="mt-2 p-2 rounded-lg text-xs" style={{ background: LIGHTGOLD }}>
               {benchResult.pending && "Scoring…"}
@@ -2830,7 +2836,7 @@ function Facilitator({ sh, game, onExit }) {
             placeholder="Why you graded it this way (optional but helps)"
             className="w-full mb-2 px-2 py-1.5 rounded-lg text-sm" style={DASH_INPUT} />
           <button onClick={addExemplar} disabled={!!busy || exForm.text.trim().length < 10}
-            className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: CHARCOAL, color: GOLD }}>Add calibration example</button>
+            className="px-4 py-2 rounded-lg font-bold text-sm" style={{ background: PRIMARY, color: "#fff" }}>Add calibration example</button>
           <div className="mt-2 space-y-1 max-h-40 overflow-y-auto">
             {exemplars.map((x) => (
               <div key={x.id} className="text-xs p-1.5 rounded-lg flex justify-between gap-2" style={{ background: "white", border: `1px solid ${COLOR.line}` }}>
@@ -3236,6 +3242,8 @@ function TeamView({ team, sh, observer }) {
   const walkAway = noDealPct(team);
   const worth = (terms) => dealPct(team, terms, true); // what it would score if adopted
   const worthColor = (terms) => (worth(terms) > walkAway ? COLOR.greenText : COLOR.redText);
+  const TAB_HUE = { table: HUE.blue, draft: HUE.teal, ministry: HUE.violet, wire: HUE.orange, chat: HUE.pink, calc: HUE.green };
+  const tabHue = TAB_HUE[tab] || HUE.blue;
   const navItems = [
     ["table", "The table", "Table", 0],
     ["draft", mine ? "Amend your draft" : "Draft a proposal", mine ? "Amend" : "Draft", 0],
@@ -3251,7 +3259,7 @@ function TeamView({ team, sh, observer }) {
   const behindMore = ["chat", "calc"];
   const heading = (text, aside) => (
     <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <h1 className="text-xl" style={{ margin: 0, letterSpacing: 0, color: COLOR.ink }}>{text}</h1>
+      <h1 className="text-xl" style={{ margin: 0, letterSpacing: 0, color: tabHue.text, borderLeft: `5px solid ${tabHue.solid}`, paddingLeft: 10 }}>{text}</h1>
       {aside && <div className="text-sm" style={{ color: COLOR.muted }}>{aside}</div>}
     </div>
   );
@@ -3259,8 +3267,8 @@ function TeamView({ team, sh, observer }) {
   const banner = (style, children) => <div className="px-4 md:px-6 py-2.5 text-sm" style={style}>{children}</div>;
 
   return (
-    <div className="ac min-h-screen pb-20 md:pb-8" style={{ background: COLOR.paper, color: COLOR.ink, fontFamily: BODY_FONT, fontSize: 14, lineHeight: 1.45, textAlign: "left", colorScheme: "light" }}>
-      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 md:px-6 py-3" style={{ background: COLOR.deep, color: COLOR.paper, borderBottom: `3px solid ${COLOR.gold}` }}>
+    <div className="ac min-h-screen pb-20 md:pb-8" style={{ "--hue": tabHue.solid, background: COLOR.paper, color: COLOR.ink, fontFamily: BODY_FONT, fontSize: 14, lineHeight: 1.45, textAlign: "left", colorScheme: "light" }}>
+      <header className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 md:px-6 py-3" style={{ background: COLOR.deep, color: COLOR.paper, borderBottom: `5px solid ${tabHue.solid}` }}>
         <div>
           <div style={{ fontSize: 17, fontWeight: 700 }}>{FLAGS[team]} {nameOf(team)}</div>
           <div style={{ fontSize: 12, color: COLOR.gold }}>
@@ -3331,11 +3339,12 @@ function TeamView({ team, sh, observer }) {
       )}
 
       <div className="md:flex md:items-start">
-        <nav aria-label="Sections" className="hidden md:flex flex-col gap-0.5 shrink-0 px-3 py-5" style={{ width: "14rem", position: "sticky", top: 0 }}>
+        <nav aria-label="Sections" className="hidden md:flex flex-col gap-1.5 shrink-0 px-3 py-5" style={{ width: "14rem", position: "sticky", top: 0 }}>
           {navItems.map(([k, long, , n]) => (
             <button key={k} onClick={() => goTab(k)} aria-current={tab === k ? "true" : undefined}
               className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left"
-              style={tab === k ? { background: COLOR.ink, color: COLOR.gold, fontWeight: 600 } : { background: "transparent", color: COLOR.ink }}>
+              style={tab === k ? { background: TAB_HUE[k].solid, color: "#fff", fontWeight: 700, boxShadow: "none" }
+                : { background: TAB_HUE[k].soft, color: TAB_HUE[k].text, fontWeight: 600, boxShadow: `inset 5px 0 0 ${TAB_HUE[k].solid}` }}>
               <span>{long}</span>{badge(n)}
             </button>
           ))}
@@ -3631,7 +3640,7 @@ function TeamView({ team, sh, observer }) {
           <div className="flex flex-col p-2" style={{ borderBottom: `1px solid ${COLOR.line}` }}>
             {navItems.filter(([k]) => behindMore.includes(k)).map(([k, long, , n]) => (
               <button key={k} onClick={() => goTab(k)} aria-current={tab === k ? "true" : undefined}
-                className="flex items-center justify-between rounded-lg px-3 py-3 text-left" style={{ background: tab === k ? COLOR.goldSoft : "transparent", color: COLOR.ink }}>
+                className="flex items-center justify-between rounded-lg px-3 py-3 text-left" style={tab === k ? { background: TAB_HUE[k].solid, color: "#fff", fontWeight: 700, boxShadow: "none" } : { background: TAB_HUE[k].soft, color: TAB_HUE[k].text, fontWeight: 600, boxShadow: `inset 5px 0 0 ${TAB_HUE[k].solid}` }}>
                 <span>{long}</span>{badge(n)}
               </button>
             ))}
@@ -3644,7 +3653,8 @@ function TeamView({ team, sh, observer }) {
               <button key={k} onClick={() => (k === "more" ? setMoreOpen((o) => !o) : goTab(k))}
                 aria-current={k !== "more" && tab === k ? "true" : undefined} aria-expanded={k === "more" ? moreOpen : undefined}
                 className="relative flex items-center justify-center py-3 text-xs"
-                style={{ background: "transparent", color: on ? COLOR.ink : COLOR.muted, fontWeight: on ? 700 : 500, borderRadius: 0, borderTop: `3px solid ${on ? COLOR.gold : "transparent"}` }}>
+                style={{ background: on ? TAB_HUE[k]?.soft || COLOR.line : "transparent", color: on ? (TAB_HUE[k]?.text || COLOR.ink) : COLOR.ink, fontWeight: on ? 700 : 500, borderRadius: 0, boxShadow: "none",
+                  borderTop: `4px solid ${on ? (TAB_HUE[k]?.solid || COLOR.ink) : TAB_HUE[k] ? TAB_HUE[k].soft : COLOR.line}` }}>
                 <span>{short}</span>{n ? <span className="absolute" style={{ top: 0, right: 2, transform: "scale(0.85)" }}>{badge(n)}</span> : null}
               </button>
             );
@@ -3660,15 +3670,15 @@ function TeamView({ team, sh, observer }) {
    one (?game=<id>, see GameEntry). Starting or resuming flips the game to live
    first, so students can join and write again. */
 const STATUS_CHIP = {
-  lobby: { label: "Not started", bg: COLOR.goldSoft, fg: COLOR.goldText },
-  live: { label: "Live", bg: COLOR.green, fg: "#fff" },
-  paused: { label: "Paused", bg: COLOR.line, fg: COLOR.ink },
-  completed: { label: "Finished", bg: COLOR.greenSoft, fg: COLOR.greenText },
+  lobby: { label: "Not started", bg: COLOR.gold, fg: COLOR.deep, edge: COLOR.gold },
+  live: { label: "Live", bg: COLOR.green, fg: "#fff", edge: COLOR.green },
+  paused: { label: "Paused", bg: HUE.orange.solid, fg: "#fff", edge: HUE.orange.solid },
+  completed: { label: "Finished", bg: HUE.violet.soft, fg: HUE.violet.text, edge: HUE.violet.solid },
 };
 const STATUS_ORDER = { live: 0, paused: 1, lobby: 2, completed: 3 };
 const CARD = { background: COLOR.surface, border: `1px solid ${COLOR.line}`, color: COLOR.ink };
-const BTN_PRIMARY = { background: COLOR.ink, color: COLOR.paper, fontWeight: 600 };
-const BTN_SECONDARY = { background: "transparent", color: COLOR.ink, border: `1px solid ${COLOR.field}`, fontWeight: 600 };
+const BTN_PRIMARY = { background: PRIMARY, color: "#fff", fontWeight: 600 };
+const BTN_SECONDARY = { background: "#fff", color: COLOR.ink, border: `2px solid ${PRIMARY}`, fontWeight: 600 };
 const BTN_GOLD = { background: COLOR.gold, color: COLOR.deep, fontWeight: 700 };
 const DASH_INPUT = { background: "#fff", color: COLOR.ink, border: `1px solid ${COLOR.field}` };
 const TEXT_LINK = { background: "none", border: 0, padding: 0, color: COLOR.ink, fontWeight: 600, textDecoration: "underline", cursor: "pointer" };
@@ -3685,11 +3695,12 @@ function DashField({ label, ...props }) {
   );
 }
 function Panel({ id, title, actions, children }) {
+  const hue = SECTION_HUE[id] || HUE.blue;
   return (
-    <section id={id} className="rounded-xl p-4 sm:p-5 text-sm" style={CARD}>
+    <section id={id} className="rounded-xl p-4 sm:p-5 text-sm" style={{ ...CARD, borderTop: `6px solid ${hue.solid}`, "--hue": hue.solid }}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <h2 style={H2}>{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-3 -mx-4 sm:-mx-5 -mt-4 sm:-mt-5 px-4 sm:px-5 py-2.5" style={{ background: hue.soft }}>
+          <h2 style={{ ...H2, color: hue.text, fontSize: "1.05rem" }}>{title}</h2>
           {actions}
         </div>
       )}
@@ -3846,7 +3857,7 @@ const ON_DARK_OUTLINE = { border: `1px solid ${COLOR.onDarkMuted}`, color: COLOR
 /* Shown right after creating a game. */
 function ShareCode({ game, onOpen, onDone }) {
   return (
-    <div className="rounded-2xl p-5 sm:p-6 flex flex-wrap items-center gap-5" style={{ background: COLOR.ink, color: COLOR.paper }}>
+    <div className="rounded-2xl p-5 sm:p-6 flex flex-wrap items-center gap-5" style={{ background: COLOR.night, color: COLOR.paper, borderLeft: `8px solid ${COLOR.gold}` }}>
       <div style={{ flex: "999 1 300px" }}>
         <div style={{ fontSize: 13, color: COLOR.onDarkMuted }}>Game created</div>
         <div className="text-2xl" style={{ fontWeight: 700 }}>{game.title}</div>
@@ -3915,10 +3926,10 @@ function ProfessorGames({ newGame, setNewGame }) {
   const others = (games || []).filter((g) => g.status !== "live");
 
   return (
-    <section id="sec-games" className="flex flex-col gap-4">
+    <section id="sec-games" className="flex flex-col gap-4" style={{ "--hue": HUE.blue.solid }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl" style={{ margin: 0, letterSpacing: 0, color: COLOR.ink }}>Your games</h1>
+          <h1 className="text-2xl" style={{ margin: 0, letterSpacing: 0, color: HUE.blue.text, borderLeft: `5px solid ${HUE.blue.solid}`, paddingLeft: 10 }}>Your games</h1>
           {tally && <div style={{ color: COLOR.muted }}>{tally}</div>}
         </div>
         {!newGame && !created && (
@@ -3940,7 +3951,7 @@ function ProfessorGames({ newGame, setNewGame }) {
         <div className="rounded-xl p-5" style={CARD}>No games yet. Choose <b>New game</b> to set one up and get a code for your class.</div>
       )}
       {live.map((g) => (
-        <article key={g.gameId} className="rounded-2xl p-5 sm:p-6 flex flex-wrap items-center gap-5" style={{ background: COLOR.ink, color: COLOR.paper }}>
+        <article key={g.gameId} className="rounded-2xl p-5 sm:p-6 flex flex-wrap items-center gap-5" style={{ background: COLOR.night, color: COLOR.paper, borderLeft: `8px solid ${COLOR.green}` }}>
           <div style={{ flex: "999 1 300px" }}>
             <div className="flex flex-wrap items-center gap-2">
               <StatusChip status={g.status} />
@@ -3956,7 +3967,7 @@ function ProfessorGames({ newGame, setNewGame }) {
       {others.length > 0 && (
         <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))" }}>
           {others.map((g) => (
-            <article key={g.gameId} className="rounded-xl p-4 flex flex-col gap-2" style={CARD}>
+            <article key={g.gameId} className="rounded-xl p-4 flex flex-col gap-2" style={{ ...CARD, borderLeft: `6px solid ${STATUS_CHIP[g.status]?.edge || COLOR.line}` }}>
               <div className="flex items-center gap-2"><StatusChip status={g.status} />
                 {g.status !== "completed" && <span style={{ fontSize: 12, color: COLOR.muted }}>Code <b style={{ fontFamily: MONO_FONT, color: COLOR.ink }}>{g.code.toUpperCase()}</b></span>}
               </div>
