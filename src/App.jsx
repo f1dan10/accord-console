@@ -1944,7 +1944,7 @@ function Facilitator({ sh, game, onExit }) {
         if (n) said = `Clock started · ${n} waiting student${n === 1 ? "" : "s"} placed in delegations`;
       } catch (e) { said = `Clock started, but waiting students weren't placed (${e.message}). Use Players to seat them.`; }
     }
-    await clockSet({ running: true, endsAt: Date.now() + rem, remainingMs: rem });
+    if (!(await runClock())) throw saveFailed();
     return said;
   };
   const pause = () => clockSet({ running: false, endsAt: null, remainingMs: rem });
@@ -2071,16 +2071,21 @@ function Facilitator({ sh, game, onExit }) {
     onExit(`"${game.title}" has ended. Its results stay available here.`);
   });
   const [confirmEnd, setConfirmEnd] = useState(false);
-  const resumeSession = () => act("resumeSession", async () => {
-    await writeDoc((d) => {
-      const c = d[K.clock] || DEFAULT_CLOCK; const p = d[K.pub] || DEFAULT_PUB; const f = d[K.flags] || DEFAULT_FLAGS;
-      const nowT = Date.now();
-      d[K.clock] = { running: true, endsAt: nowT + (c.remainingMs || 0), remainingMs: c.remainingMs || 0 };
+  /* Runs the clock and lifts a pause in one write: students' screens unlock
+     whichever button starts play (Resume session, or Start in the header or
+     the Clock section). */
+  const runClock = () => writeDoc((d) => {
+    const c = d[K.clock] || DEFAULT_CLOCK; const p = d[K.pub] || DEFAULT_PUB; const f = d[K.flags] || DEFAULT_FLAGS;
+    const nowT = Date.now();
+    const r = c.running && c.endsAt ? Math.max(0, c.endsAt - nowT) : (c.remainingMs || 0);
+    d[K.clock] = { running: true, endsAt: nowT + r, remainingMs: r };
+    if (f.paused) {
       if (f.winRemMs != null && p.window.open) d[K.pub] = { ...p, window: { ...p.window, endsAt: nowT + f.winRemMs } };
       d[K.flags] = { ...f, paused: false, pausedAt: null, winRemMs: null };
-      return d;
-    });
+    }
+    return d;
   });
+  const resumeSession = () => act("resumeSession", async () => { if (!(await runClock())) throw saveFailed(); });
   // Act-as-delegation failsafe. Substituted actions are logged as GM-attributed.
   const [subTeam, setSubTeam] = useState(TEAMS[0]);
   const [subDraft, setSubDraft] = useState({});
