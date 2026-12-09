@@ -1335,6 +1335,30 @@ function MoodPanel({ moodKey }) {
    Join code, the students who joined, and their delegation. Polls the games
    API; assigning a seat lets a waiting student in within a few seconds. */
 const OBSERVER = "observer";
+/* Where each waiting student goes: one by one to the human-played delegation
+   with the fewest players. Returns [userId, delegation] pairs. */
+function pickSeats(waiting, humanSeats, countIn) {
+  const counts = Object.fromEntries(humanSeats.map((t) => [t, countIn(t)]));
+  return waiting.map((m) => {
+    const t = humanSeats.reduce((a, b) => (counts[b] < counts[a] ? b : a));
+    counts[t] += 1;
+    return [m.userId, t];
+  });
+}
+/* Seats every student still waiting for a delegation, so starting the clock
+   lets the whole class in. Returns how many were seated. */
+async function seatWaiting(game, seats) {
+  const { members = [] } = await api("GET", `/games/${encodeURIComponent(game.gameId)}`);
+  const list = members.filter((m) => m.userId !== game.ownerId);
+  const waiting = list.filter((m) => !m.delegation);
+  if (!waiting.length) return 0;
+  const humanSeats = TEAMS.filter((t) => seats[t] !== "ai");
+  if (!humanSeats.length) throw new Error("every delegation is AI-played");
+  for (const [userId, delegation] of pickSeats(waiting, humanSeats, (t) => list.filter((m) => m.delegation === t).length)) {
+    await api("POST", `/games/${encodeURIComponent(game.gameId)}/assign`, { userId, delegation });
+  }
+  return waiting.length;
+}
 function PlayersPanel({ game, aiCtl }) {
   const [members, setMembers] = useState(null);
   const [pendingSeat, setPendingSeat] = useState({}); // userId -> delegation being saved
@@ -1369,16 +1393,10 @@ function PlayersPanel({ game, aiCtl }) {
   const countIn = (t) => list.filter((m) => seatOf(m) === t).length;
   const humanSeats = TEAMS.filter((t) => aiCtl[t] !== "ai");
 
-  // Waiting students go one by one to the human-played delegation with the fewest players.
   const spread = async () => {
     if (!humanSeats.length) { setErr("Every delegation is AI-played. Switch a seat to Human first."); return; }
     setSpreading(true);
-    const counts = Object.fromEntries(humanSeats.map((t) => [t, countIn(t)]));
-    for (const m of waiting) {
-      const t = humanSeats.reduce((a, b) => (counts[b] < counts[a] ? b : a));
-      counts[t] += 1;
-      await assign(m.userId, t);
-    }
+    for (const [userId, t] of pickSeats(waiting, humanSeats, countIn)) await assign(userId, t);
     setSpreading(false);
   };
 
@@ -1911,12 +1929,24 @@ function Facilitator({ sh, game, onExit }) {
     reset: "Session reset", reveal: "Scores revealed", collapse: "Talks collapsed" };
   const act = async (label, fn, okMsg) => {
     setBusy(label);
-    try { await fn(); await pull(); note(okMsg || GM_OK[label] || `✓ ${label} done`); }
+    try { const said = await fn(); await pull(); note(okMsg || (typeof said === "string" && said) || GM_OK[label] || `✓ ${label} done`); }
     catch (e) { note(e && e.friendly ? e.friendly : `${label}: something went wrong — try again`, "err"); }
     finally { setBusy(""); }
   };
   const clockSet = (c) => sSet(K.clock, c);
-  const start = () => clockSet({ running: true, endsAt: Date.now() + rem, remainingMs: rem });
+  /* Starting the clock also seats students still in the waiting room; a
+     failure there is reported but never holds up the clock. */
+  const start = async () => {
+    let said = "Clock started";
+    if (game) {
+      try {
+        const n = await seatWaiting(game, { ...aiCtl, ...seatLocal });
+        if (n) said = `Clock started · ${n} waiting student${n === 1 ? "" : "s"} placed in delegations`;
+      } catch (e) { said = `Clock started, but waiting students weren't placed (${e.message}). Use Players to seat them.`; }
+    }
+    await clockSet({ running: true, endsAt: Date.now() + rem, remainingMs: rem });
+    return said;
+  };
   const pause = () => clockSet({ running: false, endsAt: null, remainingMs: rem });
   const nudge = (min) => {
     const nr = Math.max(0, rem + min * 60 * 1000);
